@@ -1,0 +1,66 @@
+import { describe, expect, it } from '@jest/globals';
+
+import { addDays, dayKey } from '../src/lib/dates';
+import { DayLog, PrayerLog, computeStreaks, goalProgress } from '../src/lib/streaks';
+
+const TODAY = new Date(2026, 11, 19, 12);
+const key = (offset: number) => dayKey(addDays(TODAY, offset));
+
+const allOnTime: DayLog = { fadjr: 'on_time', tisbar: 'on_time', takussan: 'on_time', timis: 'on_time', guewe: 'on_time' };
+const oneLate: DayLog = { ...allOnTime, takussan: 'late' };
+const twoLate: DayLog = { ...allOnTime, takussan: 'late', guewe: 'late' };
+const oneMissed: DayLog = { ...allOnTime, fadjr: 'missed' };
+
+function logOf(days: Record<number, DayLog>): PrayerLog {
+  return Object.fromEntries(Object.entries(days).map(([o, d]) => [key(Number(o)), d]));
+}
+
+describe('computeStreaks', () => {
+  it('compte 0 pour un historique vide', () => {
+    expect(computeStreaks({}, TODAY)).toEqual({ complete: 0, regular: 0 });
+  });
+
+  it('compte les jours consécutifs validés, sans pénaliser la journée en cours', () => {
+    const log = logOf({ [-3]: allOnTime, [-2]: allOnTime, [-1]: allOnTime, 0: { fadjr: 'on_time' } });
+    expect(computeStreaks(log, TODAY)).toEqual({ complete: 3, regular: 3 });
+  });
+
+  it("compte aujourd'hui une fois les 5 prières faites", () => {
+    const log = logOf({ [-1]: allOnTime, 0: allOnTime });
+    expect(computeStreaks(log, TODAY)).toEqual({ complete: 2, regular: 2 });
+  });
+
+  it('une prière en retard garde les deux séries, deux cassent la régularité', () => {
+    expect(computeStreaks(logOf({ [-1]: allOnTime, 0: oneLate }), TODAY)).toEqual({ complete: 2, regular: 2 });
+    expect(computeStreaks(logOf({ [-1]: allOnTime, 0: twoLate }), TODAY)).toEqual({ complete: 2, regular: 0 });
+  });
+
+  it('une prière manquée remet les deux séries à zéro', () => {
+    expect(computeStreaks(logOf({ [-1]: allOnTime, 0: oneMissed }), TODAY)).toEqual({ complete: 0, regular: 0 });
+    expect(computeStreaks(logOf({ [-2]: allOnTime, [-1]: oneMissed, 0: allOnTime }), TODAY)).toEqual({
+      complete: 1,
+      regular: 1,
+    });
+  });
+
+  it("une journée passée non renseignée casse la série", () => {
+    const log = logOf({ [-3]: allOnTime, [-1]: allOnTime });
+    expect(computeStreaks(log, TODAY)).toEqual({ complete: 1, regular: 1 });
+  });
+
+  it('la série régularité repart après une journée avec deux retards', () => {
+    const log = logOf({ [-3]: allOnTime, [-2]: twoLate, [-1]: allOnTime, 0: allOnTime });
+    expect(computeStreaks(log, TODAY)).toEqual({ complete: 4, regular: 2 });
+  });
+});
+
+describe('goalProgress', () => {
+  it('vise 3 jours au départ', () => {
+    expect(goalProgress(0)).toEqual({ target: 3, reached: 0, ratio: 0 });
+  });
+  it('passe au palier suivant une fois atteint', () => {
+    expect(goalProgress(3)).toMatchObject({ target: 5, reached: 3, ratio: 0 });
+    expect(goalProgress(10)).toMatchObject({ target: 15, reached: 7 });
+    expect(goalProgress(45)).toMatchObject({ target: 90, reached: 45 });
+  });
+});
