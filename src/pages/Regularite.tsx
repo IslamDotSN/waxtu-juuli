@@ -1,97 +1,210 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import StreakCard from '../components/StreakCard';
-import { colors, fonts } from '../constants/theme';
-import { addDays, dayKey } from '../lib/dates';
-import { PRAYER_IDS, prayerDay } from '../lib/prayers';
-import { computeStreaks, GOALS, LATE_LIMIT_PER_DAY, PrayerStatus } from '../lib/streaks';
-import { usePrayer } from '../state/PrayerContext';
-import { useNow } from '../state/useNow';
+import { colors, fonts } from '@/constants/theme';
+import { dayKey } from '@/lib/dates';
+import { PRAYER_IDS, prayerDay } from '@/lib/prayers';
+import {
+  completeDayResult,
+  computeBestStreaks,
+  computeStreaks,
+  DayLog,
+  GOALS,
+  LATE_LIMIT_PER_DAY,
+  regularDayResult,
+} from '@/lib/streaks';
+import { usePrayer } from '@/state/PrayerContext';
+import { useNow } from '@/state/useNow';
 
-const HISTORY_DAYS = 14;
+type Mode = 'complete' | 'regular';
+type Cell = 'ok' | 'late' | 'missed' | 'empty' | 'future' | 'today';
 
-const DOT_COLOR: Record<PrayerStatus, string> = {
-  on_time: colors.green,
-  late: colors.orange,
-  missed: colors.red,
-};
+const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+/** Couleur d'un jour du calendrier. */
+function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: Mode): Cell {
+  if (key > todayKey) return 'future';
+  if (key === todayKey) return 'today';
+  if (!day || Object.keys(day).length === 0) return 'empty';
+  const rule = mode === 'complete' ? completeDayResult : regularDayResult;
+  if (rule(day, true) !== 'ok') return 'missed';
+  return PRAYER_IDS.some((id) => day[id] === 'late') ? 'late' : 'ok';
+}
 
 export default function Regularite() {
   const insets = useSafeAreaInsets();
   const { place, log } = usePrayer();
   const now = useNow(60_000);
+  const [mode, setMode] = useState<Mode>('complete');
+  const [monthOffset, setMonthOffset] = useState(0);
+
   const today = prayerDay(place, now);
-  const streaks = computeStreaks(log, today);
-  const best = Math.max(streaks.complete, streaks.regular);
-  const days = Array.from({ length: HISTORY_DAYS }, (_, i) => addDays(today, -i));
+  const todayKey = dayKey(today);
+  const streak = computeStreaks(log, today)[mode];
+  const best = Math.max(computeBestStreaks(log, today)[mode], streak);
+
+  const month = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1, 12);
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const lead = (month.getDay() + 6) % 7; // lundi en premier
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1, 12)),
+  ];
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 24 }}>
       <Text style={styles.h1}>Ma régularité</Text>
 
-      <View style={styles.streaks}>
-        <StreakCard title="Série 5/5" subtitle="Les 5 prières faites" days={streaks.complete} color={colors.green} />
-        <StreakCard
-          title="Série régularité"
-          subtitle="Les 5 prières dans leur temps"
-          days={streaks.regular}
-          color={colors.orange}
-        />
+      <View style={styles.segment}>
+        {(
+          [
+            ['complete', '5 sur 5'],
+            ['regular', 'Toutes à l’heure'],
+          ] as const
+        ).map(([m, label]) => (
+          <Pressable
+            key={m}
+            accessibilityRole="button"
+            accessibilityState={{ selected: mode === m }}
+            onPress={() => setMode(m)}
+            style={[styles.segmentItem, mode === m && styles.segmentActive]}>
+            <Text style={[styles.segmentText, mode === m && styles.segmentTextActive]}>{label}</Text>
+          </Pressable>
+        ))}
       </View>
 
-      <Text style={styles.h2}>Paliers</Text>
-      <View style={styles.goals}>
-        {GOALS.map((g) => {
-          const reached = best >= g;
-          return (
-            <View key={g} style={[styles.goal, reached && styles.goalReached]}>
-              <Text style={[styles.goalText, reached && styles.goalTextReached]}>{g} j</Text>
-            </View>
-          );
-        })}
-      </View>
-
-      <Text style={styles.h2}>Les {HISTORY_DAYS} derniers jours</Text>
-      {days.map((d) => {
-        const dayLog = log[dayKey(d)] ?? {};
-        return (
-          <View key={dayKey(d)} style={styles.historyRow}>
-            <Text style={styles.historyDate}>
-              {d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
+      <View style={styles.card}>
+        <View style={styles.streakRow}>
+          <Ionicons name="flame" size={44} color={colors.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.streakValue}>
+              {streak} {streak > 1 ? 'jours' : 'jour'}
             </Text>
-            <View style={styles.dots}>
-              {PRAYER_IDS.map((id) => {
-                const s = dayLog[id];
-                return <View key={id} style={[styles.dot, { backgroundColor: s ? DOT_COLOR[s] : colors.border }]} />;
-              })}
-            </View>
+            <Text style={styles.muted}>
+              {mode === 'complete' ? 'Les 5 prières chaque jour' : 'Les 5 prières dans leur temps'}
+            </Text>
           </View>
-        );
-      })}
+          <View style={styles.record}>
+            <Text style={styles.recordValue}>{best}</Text>
+            <Text style={styles.recordLabel}>Record</Text>
+          </View>
+        </View>
+        <View style={styles.goals}>
+          {GOALS.map((g) => {
+            const reached = streak >= g;
+            return (
+              <View key={g} style={[styles.goal, reached && styles.goalReached]}>
+                <Text style={[styles.goalText, reached && styles.goalTextReached]}>{g} j</Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.monthNav}>
+          <Pressable accessibilityLabel="Mois précédent" onPress={() => setMonthOffset(monthOffset - 1)} style={styles.navBtn}>
+            <Ionicons name="chevron-back" size={20} color={colors.text} />
+          </Pressable>
+          <Text style={styles.monthTitle}>
+            {month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}
+          </Text>
+          <Pressable
+            accessibilityLabel="Mois suivant"
+            disabled={monthOffset >= 0}
+            onPress={() => setMonthOffset(monthOffset + 1)}
+            style={styles.navBtn}>
+            <Ionicons name="chevron-forward" size={20} color={monthOffset >= 0 ? colors.border : colors.text} />
+          </Pressable>
+        </View>
+        <View style={styles.grid}>
+          {WEEKDAYS.map((d, i) => (
+            <Text key={`w${i}`} style={[styles.cellBox, styles.weekday]}>
+              {d}
+            </Text>
+          ))}
+          {cells.map((d, i) => {
+            if (!d) return <View key={`e${i}`} style={styles.cellBox} />;
+            const k = dayKey(d);
+            const cell = cellFor(log[k], k, todayKey, mode);
+            return (
+              <View key={k} style={styles.cellBox}>
+                <View style={[styles.cell, CELL_STYLE[cell]]}>
+                  <Text style={[styles.cellText, (cell === 'ok' || cell === 'late') && { color: '#fff' }]}>
+                    {d.getDate()}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        <View style={styles.legend}>
+          <Legend style={CELL_STYLE.ok} label="Toutes faites" />
+          <Legend style={CELL_STYLE.late} label="Avec un retard" />
+          <Legend style={CELL_STYLE.missed} label="Série cassée" />
+        </View>
+      </View>
 
       <Text style={styles.rules}>
-        Une prière non faite remet la série 5/5 à zéro. La série régularité repart de zéro dès qu’une prière
-        manque ou que {LATE_LIMIT_PER_DAY} prières d’une même journée sont faites hors de leur temps. Un oubli ?
-        Reviens sur les jours précédents depuis l’écran La Prière pour corriger (jusqu’à 7 jours).
+        « 5 sur 5 » : les 5 prières faites chaque jour, même en retard. « Toutes à l’heure » : la série repart de
+        zéro dès qu’une prière manque ou que {LATE_LIMIT_PER_DAY} prières d’une même journée sont faites en
+        retard. Un oubli ? Sur l’accueil, reviens sur les jours précédents (jusqu’à 7 jours).
       </Text>
     </ScrollView>
   );
 }
 
+function Legend({ style, label }: { style: object; label: string }) {
+  return (
+    <View style={styles.legendItem}>
+      <View style={[styles.legendDot, style]} />
+      <Text style={styles.legendText}>{label}</Text>
+    </View>
+  );
+}
+
+const CELL_STYLE: Record<Cell, object> = {
+  ok: { backgroundColor: colors.green },
+  late: { backgroundColor: colors.orange },
+  missed: { borderWidth: 1.5, borderColor: colors.red },
+  empty: {},
+  future: { opacity: 0.35 },
+  today: { borderWidth: 1.5, borderColor: colors.greenDark, borderStyle: 'dashed' },
+};
+
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#f7f7f7' },
+  page: { flex: 1, backgroundColor: colors.page },
   h1: { fontFamily: fonts.title, fontSize: 28, color: colors.text, paddingHorizontal: 16 },
-  h2: { fontFamily: fonts.title, fontSize: 18, color: colors.muted, paddingHorizontal: 16, marginTop: 16, marginBottom: 8 },
-  streaks: { flexDirection: 'row', gap: 10, padding: 10 },
-  goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
-  goal: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#fff' },
-  goalReached: { backgroundColor: colors.green, borderColor: colors.green },
+  segment: { flexDirection: 'row', backgroundColor: colors.chip, borderRadius: 12, padding: 3, marginHorizontal: 16, marginTop: 12 },
+  segmentItem: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
+  segmentActive: { backgroundColor: colors.background },
+  segmentText: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  segmentTextActive: { color: colors.text },
+  card: { backgroundColor: colors.background, borderRadius: 18, padding: 16, marginHorizontal: 16, marginTop: 12 },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  streakValue: { fontFamily: fonts.title, fontSize: 32, color: colors.text },
+  muted: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  record: { alignItems: 'center', backgroundColor: colors.chip, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
+  recordValue: { fontFamily: fonts.title, fontSize: 20, color: colors.text },
+  recordLabel: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  goal: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.chip },
+  goalReached: { backgroundColor: colors.green },
   goalText: { fontFamily: fonts.body, color: colors.text },
   goalTextReached: { color: '#fff' },
-  historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: '#fff' },
-  historyDate: { fontFamily: fonts.body, color: colors.text, fontSize: 15 },
-  dots: { flexDirection: 'row', gap: 6 },
-  dot: { width: 14, height: 14, borderRadius: 7 },
+  monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  navBtn: { padding: 6 },
+  monthTitle: { fontFamily: fonts.title, fontSize: 18, color: colors.text, textTransform: 'capitalize' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
+  cellBox: { width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 3 },
+  weekday: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center' },
+  cell: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  cellText: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 12 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 14, height: 14, borderRadius: 7 },
+  legendText: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
   rules: { fontFamily: fonts.body, color: colors.muted, fontSize: 12, padding: 16 },
 });

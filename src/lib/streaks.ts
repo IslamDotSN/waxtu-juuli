@@ -1,4 +1,4 @@
-import { addDays, dayKey } from './dates';
+import { addDays, dayKey, fromDayKey } from './dates';
 import { PRAYER_IDS, PrayerId } from './prayers';
 
 /** Ce que la personne a indiqué pour une prière. */
@@ -89,5 +89,39 @@ export function computeStreaks(log: PrayerLog, today: Date): Streaks {
   return {
     complete: currentStreak(log, today, completeDayResult),
     regular: currentStreak(log, today, regularDayResult),
+  };
+}
+
+/**
+ * Plus longue série jamais atteinte, en jours consécutifs, jusqu'à aujourd'hui inclus.
+ * Les jours passés non renseignés comptent comme ratés ; aujourd'hui compte seulement s'il est déjà validé.
+ */
+export function bestStreak(
+  log: PrayerLog,
+  today: Date,
+  rule: (day: DayLog | undefined, isPast: boolean) => DayResult,
+): number {
+  const keys = Object.keys(log).sort();
+  if (keys.length === 0) return 0;
+  let best = 0;
+  let run = 0;
+  const todayKey = dayKey(today);
+  for (let cursor = fromDayKey(keys[0]); dayKey(cursor) <= todayKey; cursor = addDays(cursor, 1)) {
+    const k = dayKey(cursor);
+    const result = rule(log[k], k !== todayKey);
+    if (result === 'ok') {
+      run += 1;
+      best = Math.max(best, run);
+    } else if (result === 'broken') {
+      run = 0;
+    }
+  }
+  return best;
+}
+
+export function computeBestStreaks(log: PrayerLog, today: Date): Streaks {
+  return {
+    complete: bestStreak(log, today, completeDayResult),
+    regular: bestStreak(log, today, regularDayResult),
   };
 }
