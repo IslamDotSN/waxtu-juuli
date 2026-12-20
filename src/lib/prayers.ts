@@ -33,7 +33,7 @@ function deviceTimeZone(): string {
 /**
  * Les 5 plages d'une journée (calcul détaillé dans `schedule.ts`) :
  * Fadjr jusqu'au lever du soleil, Tisbar jusqu'à Takussan, Takussan jusqu'au coucher (Timis),
- * Timis jusqu'à Guéwé, Guéwé jusqu'au Fadjr du lendemain.
+ * Timis jusqu'à Guéwé, Guéwé jusqu'à la fin du premier tiers de la nuit.
  */
 export function getPrayerWindows(coords: LatLng, date: Date): PrayerWindow[] {
   // Midi : toujours après le Fadjr, donc dans la journée de prière de `date`.
@@ -60,7 +60,7 @@ export function nextPrayer(coords: LatLng, now: Date): PrayerWindow {
 
 /**
  * Journée de prière en cours : elle commence au Fadjr.
- * Entre minuit et le Fadjr, on est encore dans la journée d'hier (Guéwé est toujours ouverte).
+ * Entre minuit et le Fadjr, on est encore dans la journée d'hier (Guéwé peut encore y être indiquée).
  */
 export function prayerDay(coords: LatLng, now: Date): Date {
   const { day } = getDaySchedule(coords.latitude, coords.longitude, now, deviceTimeZone());

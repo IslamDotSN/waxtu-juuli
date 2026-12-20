@@ -47,9 +47,9 @@ export type MethodId = keyof typeof METHODS;
 
 /**
  * Fin affichée pour Guéwé.
- * - `fadjr` : jusqu'au Fadjr du lendemain (comportement actuel, fin du temps de nécessité).
+ * - `fadjr` : jusqu'au Fadjr du lendemain (fin du temps de nécessité).
  * - `milieu_nuit` : jusqu'au milieu de la nuit (de Timis au Fadjr).
- * - `premier_tiers` : jusqu'à la fin du premier tiers de la nuit (temps de choix malékite).
+ * - `premier_tiers` : jusqu'à la fin du premier tiers de la nuit (temps de choix malékite). Par défaut.
  */
 export type IshaEnd = 'fadjr' | 'milieu_nuit' | 'premier_tiers';
 
@@ -64,7 +64,8 @@ export type ScheduleSettings = {
 
 export const DEFAULT_SETTINGS: ScheduleSettings = {
   method: 'mwl',
-  ishaEnd: 'fadjr',
+  // Choix produit : Guéwé « à l'heure » jusqu'à la fin du premier tiers de la nuit (temps de choix malékite).
+  ishaEnd: 'premier_tiers',
   highLatitude: 'auto',
   adjustments: {},
 };

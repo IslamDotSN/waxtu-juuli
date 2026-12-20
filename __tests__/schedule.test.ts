@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { calendarDay, DEFAULT_SETTINGS, formatClock, getDaySchedule } from '../src/lib/schedule';
 
 const DAKAR = { lat: 14.6928, lng: -17.4467, tz: 'Africa/Dakar' };
+const UNTIL_FADJR = { ...DEFAULT_SETTINGS, ishaEnd: 'fadjr' as const };
 const at = (iso: string) => new Date(iso);
 const dakar = (iso: string, settings = DEFAULT_SETTINGS) =>
   getDaySchedule(DAKAR.lat, DAKAR.lng, at(iso), DAKAR.tz, settings);
@@ -50,6 +51,14 @@ describe('getDaySchedule à Dakar', () => {
     expect(tisbar.necessityEnd).toEqual(timis.start);
     expect(takussan.preferredEnd!.getTime()).toBeGreaterThan(takussan.start.getTime());
     expect(takussan.preferredEnd!.getTime()).toBeLessThan(takussan.end.getTime());
+    // Par défaut, Guéwé s'arrête au premier tiers de la nuit ; le temps de nécessité court jusqu'au Fadjr.
+    const night = guewe.necessityEnd.getTime() - timis.start.getTime();
+    expect(guewe.end.getTime()).toBeCloseTo(timis.start.getTime() + night / 3, -1);
+    expect(guewe.preferredEnd).toBeNull();
+  });
+
+  it('montre le temps de choix de Guéwé quand la plage va jusqu’au Fadjr', () => {
+    const guewe = dakar('2026-12-19T15:13:00Z', UNTIL_FADJR).intervals[4];
     expect(guewe.preferredEnd).not.toBeNull();
     expect(guewe.necessityEnd).toEqual(guewe.end);
   });
@@ -68,8 +77,16 @@ describe('getDaySchedule à Dakar', () => {
 });
 
 describe('passage de minuit', () => {
-  it('reste sur la journée de la veille jusqu’au Fadjr, avec Guéwé en cours', () => {
+  it('reste sur la journée de la veille jusqu’au Fadjr, sans prière en cours après le premier tiers', () => {
     const night = dakar('2026-12-20T02:00:00Z');
+    expect(night.day).toBe('2026-12-19');
+    expect(night.intervals[4].status).toBe('passe');
+    expect(night.current).toBeNull();
+    expect(night.next.id).toBe('fadjr');
+  });
+
+  it('garde Guéwé en cours après minuit si elle va jusqu’au Fadjr', () => {
+    const night = dakar('2026-12-20T02:00:00Z', UNTIL_FADJR);
     expect(night.day).toBe('2026-12-19');
     expect(night.current?.id).toBe('guewe');
     expect(night.next.id).toBe('fadjr');
@@ -87,7 +104,7 @@ describe('passage de minuit', () => {
   it('utilise le jour du fuseau demandé, pas celui du téléphone', () => {
     // 23:30 UTC le 19 = 00:30 le 20 à Paris, avant le Fadjr : journée du 19.
     expect(calendarDay(at('2026-12-19T23:30:00Z'), 'Europe/Paris')).toEqual({ y: 2026, m: 12, d: 20 });
-    const paris = getDaySchedule(48.8566, 2.3522, at('2026-12-19T23:30:00Z'), 'Europe/Paris');
+    const paris = getDaySchedule(48.8566, 2.3522, at('2026-12-19T23:30:00Z'), 'Europe/Paris', UNTIL_FADJR);
     expect(paris.day).toBe('2026-12-19');
     expect(paris.current?.id).toBe('guewe');
   });
