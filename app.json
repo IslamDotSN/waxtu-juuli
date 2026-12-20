@@ -1,4 +1,63 @@
 {
-  "name": "WaxtuJuuli",
-  "displayName": "WaxtuJuuli"
+  "expo": {
+    "name": "Aflaha",
+    "slug": "aflaha",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "aflaha",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.aflaha",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Aflaha utilise ta position pour calculer les heures de prière de ta ville.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": true
+    },
+    "android": {
+      "package": "app.aflaha",
+      "adaptiveIcon": {
+        "backgroundColor": "#029e3d",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#029e3d",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Anton.ttf",
+            "./assets/fonts/Questrial-Regular.ttf",
+            "./assets/fonts/fontello.ttf"
+          ]
+        }
+      ],
+      "expo-location",
+      "expo-notifications",
+      "expo-status-bar",
+      "expo-image",
+      "expo-apple-authentication",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
 }
