@@ -1,21 +1,44 @@
 import * as Location from 'expo-location';
-import { AppState } from 'react-native';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
-import { DAKAR, LatLng, PrayerId } from '@/lib/prayers';
+import { PlannedTimes } from '@/lib/plannedTimes';
+import { DAKAR, LatLng, NameMode, PrayerId } from '@/lib/prayers';
+import { DEFAULT_REMINDERS, ReminderSettings } from '@/lib/reminders';
 import { PrayerLog, PrayerStatus } from '@/lib/streaks';
 
-import { cancelLastCall, schedulePrayerNotifications } from './notifications';
+import { cancelRemindersFor, schedulePrayerNotifications } from './notifications';
 import { loadJSON, saveJSON } from './storage';
 
 type Place = LatLng & { city: string | null };
+
+/** Réglages de la personne, enregistrés sur le téléphone. */
+export type AppSettings = {
+  /** Première ouverture terminée (position et rappels demandés). */
+  onboarded: boolean;
+  plannedTimes: PlannedTimes;
+  reminders: ReminderSettings;
+  names: NameMode;
+  /** Dernier palier déjà fêté, pour ne pas montrer deux fois le même écran. */
+  celebratedGoal: number;
+};
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  onboarded: false,
+  plannedTimes: {},
+  reminders: DEFAULT_REMINDERS,
+  names: 'wolof',
+  celebratedGoal: 0,
+};
 
 type PrayerContextValue = {
   ready: boolean;
   place: Place;
   log: PrayerLog;
+  settings: AppSettings;
   setStatus: (day: string, prayer: PrayerId, status: PrayerStatus | null) => void;
-  refreshLocation: () => Promise<void>;
+  updateSettings: (patch: Partial<AppSettings>) => void;
+  refreshLocation: () => Promise<boolean>;
 };
 
 const PrayerContext = createContext<PrayerContextValue | null>(null);
@@ -26,11 +49,12 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [log, setLog] = useState<PrayerLog>({});
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
-
+  /** Demande la position (si besoin) et met à jour la ville. Renvoie faux si la personne refuse. */
   const refreshLocation = useCallback(async () => {
     const perm = await Location.requestForegroundPermissionsAsync();
-    if (!perm.granted) return;
+    if (!perm.granted) return false;
     const pos =
       (await Location.getLastKnownPositionAsync()) ??
       (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
@@ -44,38 +68,47 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, city };
     setPlace(next);
     await saveJSON('place', next);
+    return true;
   }, []);
 
   useEffect(() => {
     (async () => {
-      const [savedPlace, savedLog] = await Promise.all([
+      const [savedPlace, savedLog, savedSettings] = await Promise.all([
         loadJSON<Place>('place', DEFAULT_PLACE),
         loadJSON<PrayerLog>('log', {}),
+        loadJSON<Partial<AppSettings>>('settings', {}),
       ]);
+      const merged: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        ...savedSettings,
+        reminders: { ...DEFAULT_REMINDERS, ...savedSettings.reminders },
+      };
       setPlace(savedPlace);
       setLog(savedLog);
+      setSettings(merged);
       setReady(true);
-      // Puis on met à jour la position en arrière-plan.
-      await refreshLocation().catch(() => undefined);
+      // La position n'est demandée qu'après la première ouverture, où on explique pourquoi.
+      if (merged.onboarded) await refreshLocation().catch(() => undefined);
     })();
   }, [refreshLocation]);
 
-  // Les rappels sont reprogrammés quand la position change (et à l'ouverture).
+  // Les rappels sont reprogrammés quand la position ou les réglages changent, et au retour dans l'app.
   // On lit le journal du moment sans relancer la programmation à chaque coche.
   const logRef = useRef(log);
   useEffect(() => {
     logRef.current = log;
   }, [log]);
   useEffect(() => {
-    if (!ready) return;
-    const reschedule = () => schedulePrayerNotifications(place, logRef.current).catch(() => undefined);
+    if (!ready || !settings.onboarded) return;
+    const reschedule = () =>
+      schedulePrayerNotifications(place, logRef.current, settings).catch(() => undefined);
     reschedule();
     // Retour dans l'app : le fuseau a pu changer (voyage) et les jours programmés avancent.
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') reschedule();
     });
     return () => sub.remove();
-  }, [ready, place]);
+  }, [ready, place, settings]);
 
   const setStatus = useCallback((day: string, prayer: PrayerId, status: PrayerStatus | null) => {
     setLog((prev) => {
@@ -86,12 +119,20 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       saveJSON('log', next).catch(() => undefined);
       return next;
     });
-    if (status) cancelLastCall(day, prayer).catch(() => undefined);
+    if (status) cancelRemindersFor(day, prayer).catch(() => undefined);
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      saveJSON('settings', next).catch(() => undefined);
+      return next;
+    });
   }, []);
 
   const value = useMemo(
-    () => ({ ready, place, log, setStatus, refreshLocation }),
-    [ready, place, log, setStatus, refreshLocation],
+    () => ({ ready, place, log, settings, setStatus, updateSettings, refreshLocation }),
+    [ready, place, log, settings, setStatus, updateSettings, refreshLocation],
   );
 
   return <PrayerContext.Provider value={value}>{children}</PrayerContext.Provider>;

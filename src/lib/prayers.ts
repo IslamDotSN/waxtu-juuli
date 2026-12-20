@@ -5,13 +5,23 @@ export type PrayerId = 'fadjr' | 'tisbar' | 'takussan' | 'timis' | 'guewe';
 
 export const PRAYER_IDS: PrayerId[] = ['fadjr', 'tisbar', 'takussan', 'timis', 'guewe'];
 
-export const PRAYER_INFO: Record<PrayerId, { name: string; icon: string }> = {
-  fadjr: { name: 'Fadjr', icon: 'subah-prayer' },
-  tisbar: { name: 'Tisbar', icon: 'zuhar-prayer' },
-  takussan: { name: 'Takussan', icon: 'ramadan-sunrise' },
-  timis: { name: 'Timis', icon: 'maghrib-prayer' },
-  guewe: { name: 'Guéwé', icon: 'isha-prayer' },
+export const PRAYER_INFO: Record<PrayerId, { name: string; arabic: string; icon: string }> = {
+  fadjr: { name: 'Fadjr', arabic: 'Fajr', icon: 'subah-prayer' },
+  tisbar: { name: 'Tisbar', arabic: 'Dhuhr', icon: 'zuhar-prayer' },
+  takussan: { name: 'Takussan', arabic: 'Asr', icon: 'ramadan-sunrise' },
+  timis: { name: 'Timis', arabic: 'Maghrib', icon: 'maghrib-prayer' },
+  guewe: { name: 'Guéwé', arabic: 'Isha', icon: 'isha-prayer' },
 };
+
+/** Comment afficher le nom des prières. */
+export type NameMode = 'wolof' | 'arabe' | 'les_deux';
+
+export function prayerName(id: PrayerId, mode: NameMode = 'wolof'): string {
+  const { name, arabic } = PRAYER_INFO[id];
+  if (mode === 'arabe') return arabic;
+  if (mode === 'les_deux') return `${name} (${arabic})`;
+  return name;
+}
 
 /** Plage de prière : de l'entrée de la prière jusqu'à la fin de son temps. */
 export type PrayerWindow = {

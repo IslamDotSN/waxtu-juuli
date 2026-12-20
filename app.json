@@ -13,7 +13,8 @@
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "WaxtuJuuli utilise ta position pour calculer les heures de prière de ta ville.",
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.waxtujuuli",
@@ -50,7 +51,9 @@
       "expo-location",
       "expo-notifications",
       "expo-status-bar",
-      "expo-image"
+      "expo-image",
+      "expo-apple-authentication",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

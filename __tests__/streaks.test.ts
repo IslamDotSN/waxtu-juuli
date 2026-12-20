@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { addDays, dayKey } from '../src/lib/dates';
-import { DayLog, PrayerLog, computeStreaks, goalProgress } from '../src/lib/streaks';
+import { DayLog, PrayerLog, computeBestStreaks, computeStreaks, goalProgress } from '../src/lib/streaks';
 
 const TODAY = new Date(2026, 11, 19, 12);
 const key = (offset: number) => dayKey(addDays(TODAY, offset));
@@ -62,5 +62,17 @@ describe('goalProgress', () => {
     expect(goalProgress(3)).toMatchObject({ target: 5, reached: 3, ratio: 0 });
     expect(goalProgress(10)).toMatchObject({ target: 15, reached: 7 });
     expect(goalProgress(45)).toMatchObject({ target: 90, reached: 45 });
+  });
+});
+
+describe('computeBestStreaks', () => {
+  it('retrouve la plus longue série passée', () => {
+    const log = logOf({ [-6]: allOnTime, [-5]: allOnTime, [-4]: allOnTime, [-3]: oneMissed, [-2]: allOnTime, [-1]: twoLate });
+    expect(computeBestStreaks(log, TODAY)).toEqual({ complete: 3, regular: 3 });
+  });
+
+  it('compte un jour oublié comme raté', () => {
+    const log = logOf({ [-4]: allOnTime, [-2]: allOnTime, [-1]: oneLate });
+    expect(computeBestStreaks(log, TODAY)).toEqual({ complete: 2, regular: 2 });
   });
 });
