@@ -1,67 +1,68 @@
 # Aflaha
 
-App mobile (iOS puis Android) qui donne les heures et les plages de prière, et accompagne la personne
-pour être régulière : à chaque prière, elle indique si elle a prié à l'heure, en retard ou pas du tout,
-et l'app suit deux séries avec des paliers à atteindre.
+Monorepo de l'app Aflaha : l'app mobile et l'API qui garde les données de chaque compte.
 
-Construite avec **Expo SDK 58** (React Native 0.88, Expo Router, TypeScript).
+```
+apps/mobile/   app Expo (iOS, Android) : voir apps/mobile/README.md
+backend/       API Java 21, Spring Boot 4, Flyway, PostgreSQL
+```
 
-## Lancer l'app
+## Comment les deux parlent
+
+1. La personne se connecte dans l'app avec Apple, Google ou Facebook via **Supabase Auth**.
+2. L'app envoie chaque appel à l'API avec le jeton Supabase (`Authorization: Bearer …`).
+3. L'API vérifie la signature du jeton (clés publiques du projet Supabase), son émetteur, son expiration
+   et qu'il s'agit bien d'un utilisateur connecté. Chaque compte ne voit que ses propres données.
+4. Séries, statuts des prières, bilans de khushu, réglages et position sont gardés dans PostgreSQL.
+   Sans réseau, l'app continue de marcher et envoie les changements plus tard.
+
+## API
+
+Toutes les routes demandent un jeton, sauf `GET /actuator/health`.
+
+| Méthode | Route | Rôle |
+| --- | --- | --- |
+| GET | `/api/state` | Tout le compte : `log`, `reflections`, `settings`, `place` |
+| POST | `/api/state/import` | Verse les données du téléphone dans le compte, sans rien écraser |
+| PUT / DELETE | `/api/prayer-logs/{jour}/{prière}` | Statut d'une prière : `{"status":"on_time" \| "late" \| "missed"}` |
+| PUT / DELETE | `/api/reflections/{jour}/{prière}` | Bilan : `{"place":"mosque","khushu":{"start":4,"middle":3,"end":5}}` ou `"khushu":"unsure"` |
+| GET / PUT | `/api/settings` | Réglages de l'app (objet JSON) |
+| PUT | `/api/place` | `{"latitude":14.69,"longitude":-17.44,"city":"Dakar"}` |
+| GET | `/api/stats?today=AAAA-MM-JJ` | Séries 5/5 et régularité, meilleures séries, paliers, série de bilans, objectif mosquée |
+| GET / DELETE | `/api/me` | Le compte ; DELETE efface toutes ses données |
+
+`{jour}` est au format `AAAA-MM-JJ` (jour du téléphone) et `{prière}` vaut `fadjr`, `tisbar`, `takussan`, `timis` ou `guewe`.
+
+## Lancer en local
 
 ```bash
-npm install
-npx expo start
+cp .env.example .env          # mettre SUPABASE_URL
+docker compose up --build     # Postgres + API sur http://localhost:8080
 ```
 
-Scanne le QR code avec l'app **Expo Go** sur ton iPhone (ou Android).
-
-Autres commandes :
+Sans Docker : un PostgreSQL local avec une base `aflaha` (utilisateur et mot de passe `aflaha`), puis
 
 ```bash
-npm test            # tests de la logique (plages, séries)
-npm run typecheck   # vérification TypeScript
-npm run lint        # ESLint
+cd backend
+SUPABASE_URL=https://xxxx.supabase.co ./mvnw spring-boot:run
 ```
 
-## Ce que fait l'app
+Puis dans `apps/mobile/.env` : `EXPO_PUBLIC_API_URL=http://<IP de l'ordinateur>:8080` et `npx expo start`.
 
-- **Heures et plages** calculées sur le téléphone à partir de la position (méthode Ligue islamique mondiale, Asr malékite).
-  Sans autorisation de localisation, l'app utilise Dakar.
-  - Fadjr : du Fadjr au lever du soleil
-  - Tisbar : de Tisbar à Takussan
-  - Takussan : de Takussan au coucher du soleil
-  - Timis : de Timis à Guéwé
-  - Guéwé : de Guéwé au Fadjr du lendemain
-- **Notifications** locales à l'entrée de chaque prière, programmées pour les 7 prochains jours.
-- **Suivi** : pendant la plage, bouton « J'ai prié ». Une fois la plage passée : « À l'heure », « En retard » ou « Pas prié ».
-  On peut revenir jusqu'à 7 jours en arrière pour corriger un oubli.
-- **Deux séries** :
-  - **5/5** : les 5 prières faites (à l'heure ou en retard). Une prière manquée la remet à zéro.
-  - **Régularité** : les 5 prières dans leur temps. Elle repart de zéro si une prière manque ou si 2 prières
-    d'une même journée sont faites en retard (réglable avec `LATE_LIMIT_PER_DAY` dans `src/lib/streaks.ts`).
-- **Paliers** : 3, 5, 7, 15, 30, 45, 90, 180 puis 365 jours (`GOALS` dans `src/lib/streaks.ts`).
+Tests de l'API (lancent un vrai PostgreSQL, sans Docker) : `cd backend && ./mvnw test`.
 
-Les données restent sur le téléphone (AsyncStorage), sans compte.
+## Déployer l'API
 
-## Organisation du code
+L'image se construit avec `backend/Dockerfile` (n'importe quel hébergeur de conteneurs : Render, Railway, Fly.io, Cloud Run…)
+et a besoin d'une base PostgreSQL. Flyway crée les tables au démarrage.
 
-```
-src/app/          routes Expo Router (un fichier = un onglet)
-src/pages/        écrans : La Prière, Régularité, Les Chartes, Al Juma, Conférences
-src/components/   en-tête, liste des prières, carte de série
-src/lib/          logique pure et testée : dates, plages de prière, séries
-src/state/        état de l'app, stockage, notifications
-assets/fonts/     Anton, Questrial et les icônes islamiques Fontello
-```
+| Variable | Valeur |
+| --- | --- |
+| `DB_URL` | `jdbc:postgresql://hôte:5432/base` (on peut prendre la base Postgres du projet Supabase) |
+| `DB_USER`, `DB_PASSWORD` | identifiants de la base |
+| `SUPABASE_URL` | `https://xxxx.supabase.co` |
+| `SUPABASE_JWT_SECRET` | seulement pour un ancien projet Supabase qui signe encore en HS256 |
+| `SUPABASE_SERVICE_ROLE_KEY` | facultatif : pour supprimer aussi le compte Supabase quand la personne supprime son compte |
+| `PORT` | fourni par l'hébergeur, 8080 par défaut |
 
-Les dossiers `ios/` et `android/` ne sont plus versionnés : Expo les génère à partir de `app.json`.
-
-## Publier
-
-1. Créer un compte sur [expo.dev](https://expo.dev), puis `npx eas-cli@latest login`.
-2. iOS : il faut un compte Apple Developer. `npx eas-cli@latest build --platform ios --profile production`,
-   puis `npx eas-cli@latest submit --platform ios` pour l'envoyer sur TestFlight.
-3. Android : `npx eas-cli@latest build --platform android --profile production`, puis
-   `npx eas-cli@latest submit --platform android` (compte Google Play Console nécessaire).
-
-Identifiant de l'app : `app.aflaha` (iOS et Android), modifiable dans `app.json` avant la première publication.
+Contrôle de santé : `GET /actuator/health`.

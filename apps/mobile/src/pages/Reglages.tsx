@@ -1,18 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import MosqueSheet from '@/components/MosqueSheet';
 import TimeSheet from '@/components/TimeSheet';
 import { colors, fonts } from '@/constants/theme';
 import { formatTime } from '@/lib/dates';
+import { apiAvailable } from '@/lib/api';
 import { Gender } from '@/lib/habits';
 import { plannedTime } from '@/lib/plannedTimes';
 import { getPrayerWindows, NameMode, PRAYER_IDS, PrayerId, prayerDay, prayerName } from '@/lib/prayers';
 import { ReminderSettings } from '@/lib/reminders';
 import { useAuth } from '@/state/AuthContext';
 import { usePrayer } from '@/state/PrayerContext';
+import { deleteAccount } from '@/state/sync';
 import { useNow } from '@/state/useNow';
 
 const BEFORE_CHOICES = [0, 5, 10, 15, 30];
@@ -54,6 +56,19 @@ export default function Reglages() {
 
   const setReminders = (patch: Partial<ReminderSettings>) =>
     updateSettings({ reminders: { ...reminders, ...patch } });
+
+  const confirmDelete = () =>
+    Alert.alert('Supprimer ton compte ?', 'Tes séries et tes bilans seront effacés du serveur. On ne pourra pas les récupérer.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: () =>
+          deleteAccount()
+            .then(() => auth.signOut())
+            .catch(() => Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.')),
+      },
+    ]);
 
   const toggleMuted = (id: PrayerId) =>
     setReminders({
@@ -272,6 +287,17 @@ export default function Reglages() {
               </Pressable>
             ) : null}
           </View>
+          {auth.session && apiAvailable ? (
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Supprimer mon compte</Text>
+                <Text style={styles.rowSub}>Efface tes séries et tes bilans du serveur. Ce téléphone les garde.</Text>
+              </View>
+              <Pressable onPress={confirmDelete} style={styles.linkBtn}>
+                <Text style={styles.link}>Supprimer</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </Section>
       </ScrollView>
 
