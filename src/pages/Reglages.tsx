@@ -3,9 +3,11 @@ import { ReactNode, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import MosqueSheet from '@/components/MosqueSheet';
 import TimeSheet from '@/components/TimeSheet';
 import { colors, fonts } from '@/constants/theme';
 import { formatTime } from '@/lib/dates';
+import { Gender } from '@/lib/habits';
 import { plannedTime } from '@/lib/plannedTimes';
 import { getPrayerWindows, NameMode, PRAYER_IDS, PrayerId, prayerDay, prayerName } from '@/lib/prayers';
 import { ReminderSettings } from '@/lib/reminders';
@@ -20,6 +22,11 @@ const NAME_CHOICES: [NameMode, string][] = [
   ['arabe', 'Arabe'],
   ['les_deux', 'Les deux'],
 ];
+const GENDER_CHOICES: [Gender | null, string][] = [
+  ['m', 'Un homme'],
+  ['f', 'Une femme'],
+  [null, 'Ne pas dire'],
+];
 
 export default function Reglages() {
   const insets = useSafeAreaInsets();
@@ -28,6 +35,15 @@ export default function Reglages() {
   const now = useNow(60_000);
   const [editing, setEditing] = useState<PrayerId | null>(null);
   const [locating, setLocating] = useState<'idle' | 'busy' | 'refused'>('idle');
+  const [editingMosque, setEditingMosque] = useState(false);
+  const khushu = settings.khushu;
+  const toggleKhushuPrayer = (id: PrayerId) =>
+    updateSettings({
+      khushu: {
+        ...khushu,
+        prayers: khushu.prayers.includes(id) ? khushu.prayers.filter((p) => p !== id) : [...khushu.prayers, id],
+      },
+    });
 
   const today = prayerDay(place, now);
   const dayStamp = today.toDateString();
@@ -54,6 +70,71 @@ export default function Reglages() {
     <View style={styles.page}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 32 }}>
         <Text style={styles.h1}>Réglages</Text>
+
+        <Section title="Mes habitudes">
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Suivre mon khushu</Text>
+              <Text style={styles.rowSub}>Un bilan de 3 notes après la prière</Text>
+            </View>
+            <Switch
+              value={khushu.enabled}
+              onValueChange={(v) => updateSettings({ khushu: { ...khushu, enabled: v } })}
+              trackColor={{ true: colors.green, false: colors.border }}
+            />
+          </View>
+          {khushu.enabled ? (
+            <View style={[styles.row, styles.wrap, { paddingTop: 0 }]}>
+              {PRAYER_IDS.map((id) => {
+                const on = khushu.prayers.includes(id);
+                return (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: on }}
+                    onPress={() => toggleKhushuPrayer(id)}
+                    style={[styles.chip, on && styles.chipOn]}>
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{prayerName(id, names)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setEditingMosque(true)}
+            style={[styles.row, styles.rowBorder]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{settings.gender === 'f' ? 'Prier en groupe' : 'Prier à la mosquée'}</Text>
+              <Text style={styles.rowSub}>
+                {settings.mosque.enabled
+                  ? `Objectif ${settings.mosque.weeklyGoal} par semaine`
+                  : settings.gender === 'f'
+                    ? 'Facultatif · à la maison ou à la mosquée'
+                    : 'Désactivé'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+        </Section>
+
+        <Section title="Je suis">
+          <View style={styles.row}>
+            <View style={styles.segment}>
+              {GENDER_CHOICES.map(([g, label]) => (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: settings.gender === g }}
+                  onPress={() => updateSettings({ gender: g })}
+                  style={[styles.segmentItem, settings.gender === g && styles.segmentActive]}>
+                  <Text style={[styles.segmentText, settings.gender === g && styles.segmentTextActive]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </Section>
+        <Text style={styles.explain}>Facultatif. Sert seulement à adapter la partie mosquée.</Text>
 
         <Section title="Mes heures de prière">
           {windows.map((w, i) => {
@@ -194,6 +275,7 @@ export default function Reglages() {
         </Section>
       </ScrollView>
 
+      {editingMosque ? <MosqueSheet onClose={() => setEditingMosque(false)} /> : null}
       {editingWindow ? (
         <TimeSheet
           name={prayerName(editingWindow.id, names)}

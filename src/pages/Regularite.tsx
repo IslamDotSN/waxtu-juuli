@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import KhushuView from '@/components/KhushuView';
+import MosqueView from '@/components/MosqueView';
 import { colors, fonts } from '@/constants/theme';
 import { dayKey } from '@/lib/dates';
 import { PRAYER_IDS, prayerDay } from '@/lib/prayers';
@@ -33,8 +35,41 @@ function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: M
   return PRAYER_IDS.some((id) => day[id] === 'late') ? 'late' : 'ok';
 }
 
+type Tab = 'series' | 'khushu' | 'mosque';
+
+const TABS: [Tab, string][] = [
+  ['series', 'Séries'],
+  ['khushu', 'Khushu'],
+  ['mosque', 'Mosquée'],
+];
+
+/** Trois onglets : les séries des 5 prières, le suivi du khushu et la prière à la mosquée. */
 export default function Regularite() {
   const insets = useSafeAreaInsets();
+  const [tab, setTab] = useState<Tab>('series');
+  const header = (
+    <View style={{ paddingTop: insets.top + 16 }}>
+      <Text style={styles.h1}>Ma régularité</Text>
+      <View style={styles.segment} accessibilityRole="tablist">
+        {TABS.map(([t, label]) => (
+          <Pressable
+            key={t}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === t }}
+            onPress={() => setTab(t)}
+            style={[styles.segmentItem, tab === t && styles.segmentActive]}>
+            <Text style={[styles.segmentText, tab === t && styles.segmentTextActive]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+  if (tab === 'khushu') return <KhushuView header={header} />;
+  if (tab === 'mosque') return <MosqueView header={header} />;
+  return <Series header={header} />;
+}
+
+function Series({ header }: { header: ReactNode }) {
   const { place, log } = usePrayer();
   const now = useNow(60_000);
   const [mode, setMode] = useState<Mode>('complete');
@@ -54,10 +89,10 @@ export default function Regularite() {
   ];
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 24 }}>
-      <Text style={styles.h1}>Ma régularité</Text>
+    <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
+      {header}
 
-      <View style={styles.segment}>
+      <View style={[styles.segment, styles.subSegment]}>
         {(
           [
             ['complete', '5 sur 5'],
@@ -178,6 +213,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   h1: { fontFamily: fonts.title, fontSize: 28, color: colors.text, paddingHorizontal: 16 },
   segment: { flexDirection: 'row', backgroundColor: colors.chip, borderRadius: 12, padding: 3, marginHorizontal: 16, marginTop: 12 },
+  subSegment: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
   segmentItem: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
   segmentActive: { backgroundColor: colors.background },
   segmentText: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },

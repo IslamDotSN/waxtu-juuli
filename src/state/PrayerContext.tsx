@@ -2,6 +2,15 @@ import * as Location from 'expo-location';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import {
+  DEFAULT_KHUSHU,
+  DEFAULT_MOSQUE,
+  Gender,
+  KhushuSettings,
+  MosqueSettings,
+  Reflection,
+  ReflectionLog,
+} from '@/lib/habits';
 import { PlannedTimes } from '@/lib/plannedTimes';
 import { DAKAR, LatLng, NameMode, PrayerId } from '@/lib/prayers';
 import { DEFAULT_REMINDERS, ReminderSettings } from '@/lib/reminders';
@@ -21,6 +30,12 @@ export type AppSettings = {
   names: NameMode;
   /** Dernier palier déjà fêté, pour ne pas montrer deux fois le même écran. */
   celebratedGoal: number;
+  /** Facultatif : sert seulement à adapter la partie mosquée. */
+  gender: Gender | null;
+  khushu: KhushuSettings;
+  mosque: MosqueSettings;
+  /** Défi de khushu en cours, avec son premier jour (AAAA-MM-JJ). */
+  challenge: { id: string; start: string } | null;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -29,13 +44,19 @@ export const DEFAULT_SETTINGS: AppSettings = {
   reminders: DEFAULT_REMINDERS,
   names: 'wolof',
   celebratedGoal: 0,
+  gender: null,
+  khushu: DEFAULT_KHUSHU,
+  mosque: DEFAULT_MOSQUE,
+  challenge: null,
 };
 
 type PrayerContextValue = {
   ready: boolean;
   place: Place;
   log: PrayerLog;
+  reflections: ReflectionLog;
   settings: AppSettings;
+  setReflection: (day: string, prayer: PrayerId, reflection: Reflection | null) => void;
   setStatus: (day: string, prayer: PrayerId, status: PrayerStatus | null) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   refreshLocation: () => Promise<boolean>;
@@ -49,6 +70,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [log, setLog] = useState<PrayerLog>({});
+  const [reflections, setReflections] = useState<ReflectionLog>({});
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
   /** Demande la position (si besoin) et met à jour la ville. Renvoie faux si la personne refuse. */
@@ -73,18 +95,22 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const [savedPlace, savedLog, savedSettings] = await Promise.all([
+      const [savedPlace, savedLog, savedSettings, savedReflections] = await Promise.all([
         loadJSON<Place>('place', DEFAULT_PLACE),
         loadJSON<PrayerLog>('log', {}),
         loadJSON<Partial<AppSettings>>('settings', {}),
+        loadJSON<ReflectionLog>('reflections', {}),
       ]);
       const merged: AppSettings = {
         ...DEFAULT_SETTINGS,
         ...savedSettings,
         reminders: { ...DEFAULT_REMINDERS, ...savedSettings.reminders },
+        khushu: { ...DEFAULT_KHUSHU, ...savedSettings.khushu },
+        mosque: { ...DEFAULT_MOSQUE, ...savedSettings.mosque },
       };
       setPlace(savedPlace);
       setLog(savedLog);
+      setReflections(savedReflections);
       setSettings(merged);
       setReady(true);
       // La position n'est demandée qu'après la première ouverture, où on explique pourquoi.
@@ -122,6 +148,17 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     if (status) cancelRemindersFor(day, prayer).catch(() => undefined);
   }, []);
 
+  const setReflection = useCallback((day: string, prayer: PrayerId, reflection: Reflection | null) => {
+    setReflections((prev) => {
+      const dayLog = { ...prev[day] };
+      if (reflection) dayLog[prayer] = reflection;
+      else delete dayLog[prayer];
+      const next = { ...prev, [day]: dayLog };
+      saveJSON('reflections', next).catch(() => undefined);
+      return next;
+    });
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -131,8 +168,8 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, place, log, settings, setStatus, updateSettings, refreshLocation }),
-    [ready, place, log, settings, setStatus, updateSettings, refreshLocation],
+    () => ({ ready, place, log, reflections, settings, setStatus, setReflection, updateSettings, refreshLocation }),
+    [ready, place, log, reflections, settings, setStatus, setReflection, updateSettings, refreshLocation],
   );
 
   return <PrayerContext.Provider value={value}>{children}</PrayerContext.Provider>;
