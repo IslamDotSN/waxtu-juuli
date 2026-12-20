@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const PREFIX = 'waxtujuuli:';
+const PREFIX = 'aflaha:';
 
 export async function loadJSON<T>(key: string, fallback: T): Promise<T> {
   try {

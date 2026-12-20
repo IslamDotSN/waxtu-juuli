@@ -38,7 +38,7 @@ export default function Bienvenue() {
   return (
     <View style={[styles.page, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
       <Text style={styles.hello}>Assalamou aleykoum</Text>
-      <Text style={styles.title}>Bienvenue sur WaxtuJuuli</Text>
+      <Text style={styles.title}>Bienvenue sur Aflaha</Text>
       <View style={styles.points}>
         {POINTS.map((p) => (
           <View key={p.text} style={styles.point}>
