@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: aflaha-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/aflaha}
+    username: ${DB_USER:aflaha}
+    password: ${DB_PASSWORD:aflaha}
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+aflaha:
+  auth:
+    # Adresse du projet Supabase, par exemple https://abcd.supabase.co.
+    # Sert à vérifier l'émetteur des jetons et à lire les clés publiques (JWKS).
+    supabase-url: ${SUPABASE_URL:}
+    # Facultatif : ancien secret JWT partagé (HS256) des projets Supabase qui n'ont pas encore de clés asymétriques.
+    jwt-secret: ${SUPABASE_JWT_SECRET:}
+    # Facultatif : clé service_role, pour supprimer aussi le compte Supabase quand la personne supprime son compte.
+    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+  cors:
+    # Origines autorisées pour la version web, séparées par des virgules. Vide = aucune (l'app mobile n'en a pas besoin).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}

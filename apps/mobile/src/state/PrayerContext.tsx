@@ -14,14 +14,18 @@ import {
 import { PlannedTimes } from '@/lib/plannedTimes';
 import { DAKAR, LatLng, NameMode, PrayerId } from '@/lib/prayers';
 import { DEFAULT_REMINDERS, ReminderSettings } from '@/lib/reminders';
+import { apiAvailable } from '@/lib/api';
+import type { Op } from '@/lib/outbox';
 import { PrayerLog, PrayerStatus } from '@/lib/streaks';
 
+import { useAuth } from './AuthContext';
 import { cancelRemindersFor, schedulePrayerNotifications } from './notifications';
 import { loadJSON, saveJSON } from './storage';
+import { pull, push, ServerState } from './sync';
 
 type Place = LatLng & { city: string | null };
 
-/** Réglages de la personne, enregistrés sur le téléphone. */
+/** Réglages de la personne, enregistrés sur le téléphone et, avec un compte, sur le serveur. */
 export type AppSettings = {
   /** Première ouverture terminée (position et rappels demandés). */
   onboarded: boolean;
@@ -66,7 +70,37 @@ const PrayerContext = createContext<PrayerContextValue | null>(null);
 
 const DEFAULT_PLACE: Place = { ...DAKAR, city: 'Dakar' };
 
+/** Réglages venus du serveur, complétés par les valeurs par défaut des options ajoutées depuis. */
+function mergeSettings(saved: Partial<AppSettings>): AppSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    reminders: { ...DEFAULT_REMINDERS, ...saved.reminders },
+    khushu: { ...DEFAULT_KHUSHU, ...saved.khushu },
+    mosque: { ...DEFAULT_MOSQUE, ...saved.mosque },
+  };
+}
+
+const logPath = (day: string, prayer: PrayerId) => `/api/prayer-logs/${day}/${prayer}`;
+const reflectionPath = (day: string, prayer: PrayerId) => `/api/reflections/${day}/${prayer}`;
+
 export function PrayerProvider({ children }: { children: ReactNode }) {
+  const { session } = useAuth();
+  /** Compte connecté dont les données passent par l'API, ou null (tout reste sur le téléphone). */
+  const userId = apiAvailable ? (session?.user.id ?? null) : null;
+  const userRef = useRef(userId);
+  useEffect(() => {
+    userRef.current = userId;
+  }, [userId]);
+  /** Compte les changements saisis, pour ne pas les écraser avec un état du serveur demandé avant eux. */
+  const mutations = useRef(0);
+  /** Envoie un changement au serveur si la personne est connectée. Sans réseau, il attend dans la file. */
+  const send = useCallback((op: Op, counts = true) => {
+    if (counts) mutations.current += 1;
+    const user = userRef.current;
+    if (user) push(user, op).catch(() => undefined);
+  }, []);
+
   const [ready, setReady] = useState(false);
   const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [log, setLog] = useState<PrayerLog>({});
@@ -90,8 +124,10 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, city };
     setPlace(next);
     await saveJSON('place', next);
+    // La position se met à jour seule à chaque ouverture : elle ne bloque pas la synchronisation.
+    send({ method: 'PUT', path: '/api/place', body: next }, false);
     return true;
-  }, []);
+  }, [send]);
 
   useEffect(() => {
     (async () => {
@@ -101,13 +137,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
         loadJSON<Partial<AppSettings>>('settings', {}),
         loadJSON<ReflectionLog>('reflections', {}),
       ]);
-      const merged: AppSettings = {
-        ...DEFAULT_SETTINGS,
-        ...savedSettings,
-        reminders: { ...DEFAULT_REMINDERS, ...savedSettings.reminders },
-        khushu: { ...DEFAULT_KHUSHU, ...savedSettings.khushu },
-        mosque: { ...DEFAULT_MOSQUE, ...savedSettings.mosque },
-      };
+      const merged = mergeSettings(savedSettings);
       setPlace(savedPlace);
       setLog(savedLog);
       setReflections(savedReflections);
@@ -117,6 +147,60 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       if (merged.onboarded) await refreshLocation().catch(() => undefined);
     })();
   }, [refreshLocation]);
+
+  // Avec un compte : à l'ouverture, à la connexion et au retour dans l'app, on envoie ce qui attend
+  // puis on reprend l'état du serveur (qui peut venir d'un autre téléphone).
+  const latest = useRef({ log, reflections, settings, place });
+  useEffect(() => {
+    latest.current = { log, reflections, settings, place };
+  }, [log, reflections, settings, place]);
+  useEffect(() => {
+    if (!ready || !userId) return;
+    let active = true;
+    const sync = async () => {
+      const before = mutations.current;
+      const [savedSettings, savedPlace] = await Promise.all([
+        loadJSON<Partial<AppSettings> | null>('settings', null),
+        loadJSON<Place | null>('place', null),
+      ]);
+      const state = await pull(userId, () => ({
+        log: latest.current.log,
+        reflections: latest.current.reflections,
+        // Seulement ce que la personne a vraiment réglé ou partagé sur ce téléphone.
+        settings: savedSettings ? latest.current.settings : null,
+        place: savedPlace ? latest.current.place : null,
+      }));
+      // Un changement fait pendant l'échange est déjà parti dans la file : on garde l'écran tel quel.
+      if (!state || !active || userRef.current !== userId || mutations.current !== before) return;
+      applyServerState(state, !!savedPlace);
+    };
+    const applyServerState = (state: ServerState, hasLocalPlace: boolean) => {
+      setLog(state.log ?? {});
+      setReflections(state.reflections ?? {});
+      saveJSON('log', state.log ?? {}).catch(() => undefined);
+      saveJSON('reflections', state.reflections ?? {}).catch(() => undefined);
+      if (state.settings) {
+        // La première ouverture (autorisations) se fait sur chaque téléphone.
+        const onboarded = latest.current.settings.onboarded;
+        const next = { ...mergeSettings(state.settings as Partial<AppSettings>), onboarded };
+        setSettings(next);
+        saveJSON('settings', next).catch(() => undefined);
+      }
+      // La position du téléphone est plus récente que celle du serveur.
+      if (state.place && !hasLocalPlace) {
+        setPlace(state.place);
+        saveJSON('place', state.place).catch(() => undefined);
+      }
+    };
+    sync().catch(() => undefined);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') sync().catch(() => undefined);
+    });
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, [ready, userId]);
 
   // Les rappels sont reprogrammés quand la position ou les réglages changent, et au retour dans l'app.
   // On lit le journal du moment sans relancer la programmation à chaque coche.
@@ -145,8 +229,9 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       saveJSON('log', next).catch(() => undefined);
       return next;
     });
+    send(status ? { method: 'PUT', path: logPath(day, prayer), body: { status } } : { method: 'DELETE', path: logPath(day, prayer) });
     if (status) cancelRemindersFor(day, prayer).catch(() => undefined);
-  }, []);
+  }, [send]);
 
   const setReflection = useCallback((day: string, prayer: PrayerId, reflection: Reflection | null) => {
     setReflections((prev) => {
@@ -157,15 +242,23 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       saveJSON('reflections', next).catch(() => undefined);
       return next;
     });
-  }, []);
+    send(
+      reflection
+        ? { method: 'PUT', path: reflectionPath(day, prayer), body: reflection }
+        : { method: 'DELETE', path: reflectionPath(day, prayer) },
+    );
+  }, [send]);
 
-  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
+  const updateSettings = useCallback(
+    (patch: Partial<AppSettings>) => {
+      const next = { ...latest.current.settings, ...patch };
+      latest.current = { ...latest.current, settings: next };
+      setSettings(next);
       saveJSON('settings', next).catch(() => undefined);
-      return next;
-    });
-  }, []);
+      send({ method: 'PUT', path: '/api/settings', body: next });
+    },
+    [send],
+  );
 
   const value = useMemo(
     () => ({ ready, place, log, reflections, settings, setStatus, setReflection, updateSettings, refreshLocation }),

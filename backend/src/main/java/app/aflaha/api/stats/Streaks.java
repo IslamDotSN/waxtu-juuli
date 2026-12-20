@@ -1,0 +1,142 @@
+package app.aflaha.api.stats;
+
+import app.aflaha.api.domain.PrayPlace;
+import app.aflaha.api.domain.Prayer;
+import app.aflaha.api.domain.PrayerStatus;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Objects;
+
+/**
+ * Calcul des séries, identique à celui de l'app (apps/mobile/src/lib/streaks.ts et habits.ts).
+ * Les deux doivent rester d'accord : les tests reprennent les mêmes cas.
+ */
+public final class Streaks {
+
+    /** Paliers successifs, en jours. */
+    public static final List<Integer> GOALS = List.of(3, 5, 7, 15, 30, 45, 90, 180, 365);
+
+    /** Deux prières en retard dans une journée font sauter la série « régularité ». */
+    public static final int LATE_LIMIT_PER_DAY = 2;
+
+    public enum DayResult { PENDING, OK, BROKEN }
+
+    /** Règle d'une série : résultat d'une journée, `past` vrai si la journée est terminée. */
+    @FunctionalInterface
+    public interface Rule {
+        DayResult apply(Map<Prayer, PrayerStatus> day, boolean past);
+    }
+
+    public record GoalProgress(int target, int reached, double ratio) {}
+
+    private Streaks() {}
+
+    /** Série 5/5 : les 5 prières faites (à l'heure ou en retard). */
+    public static DayResult complete(Map<Prayer, PrayerStatus> day, boolean past) {
+        Map<Prayer, PrayerStatus> d = day == null ? Map.of() : day;
+        if (d.containsValue(PrayerStatus.MISSED)) return DayResult.BROKEN;
+        boolean all = true;
+        for (Prayer p : Prayer.values()) {
+            PrayerStatus s = d.get(p);
+            if (s == null || !s.done()) all = false;
+        }
+        if (all) return DayResult.OK;
+        return past ? DayResult.BROKEN : DayResult.PENDING;
+    }
+
+    /** Série régularité : les 5 prières faites, et moins de LATE_LIMIT_PER_DAY prières en retard. */
+    public static DayResult regular(Map<Prayer, PrayerStatus> day, boolean past) {
+        long late = day == null ? 0 : day.values().stream().filter(s -> s == PrayerStatus.LATE).count();
+        if (late >= LATE_LIMIT_PER_DAY) return DayResult.BROKEN;
+        return complete(day, past);
+    }
+
+    /**
+     * Série en cours, en jours consécutifs jusqu'à aujourd'hui. Aujourd'hui compte s'il est validé,
+     * ne casse rien s'il est en cours, et remet à zéro s'il est raté. On ne remonte pas avant le premier jour connu.
+     */
+    public static int current(NavigableMap<LocalDate, Map<Prayer, PrayerStatus>> log, LocalDate today, Rule rule) {
+        DayResult todayResult = rule.apply(log.get(today), false);
+        if (todayResult == DayResult.BROKEN) return 0;
+        int streak = todayResult == DayResult.OK ? 1 : 0;
+        if (log.isEmpty()) return streak;
+        LocalDate first = log.firstKey();
+        for (LocalDate cursor = today.minusDays(1); !cursor.isBefore(first); cursor = cursor.minusDays(1)) {
+            if (rule.apply(log.get(cursor), true) != DayResult.OK) break;
+            streak++;
+        }
+        return streak;
+    }
+
+    /** Plus longue série jamais atteinte, jusqu'à aujourd'hui inclus. */
+    public static int best(NavigableMap<LocalDate, Map<Prayer, PrayerStatus>> log, LocalDate today, Rule rule) {
+        if (log.isEmpty()) return 0;
+        int best = 0;
+        int run = 0;
+        for (LocalDate cursor = log.firstKey(); !cursor.isAfter(today); cursor = cursor.plusDays(1)) {
+            DayResult r = rule.apply(log.get(cursor), !cursor.equals(today));
+            if (r == DayResult.OK) {
+                run++;
+                best = Math.max(best, run);
+            } else if (r == DayResult.BROKEN) {
+                run = 0;
+            }
+        }
+        return best;
+    }
+
+    public static GoalProgress progress(int streak) {
+        int reached = GOALS.reversed().stream().filter(g -> streak >= g).findFirst().orElse(0);
+        int target = GOALS.stream().filter(g -> g > streak).findFirst().orElse(GOALS.getLast());
+        double ratio = target == reached ? 1 : (double) (streak - reached) / (target - reached);
+        return new GoalProgress(target, reached, Math.min(1, Math.max(0, ratio)));
+    }
+
+    /** Jours consécutifs avec au moins un bilan de khushu (« je ne sais plus » compte). */
+    public static int reflectionStreak(Collection<LocalDate> daysWithKhushu, LocalDate today) {
+        var days = new java.util.HashSet<>(daysWithKhushu);
+        int n = days.contains(today) ? 1 : 0;
+        for (LocalDate cursor = today.minusDays(1); days.contains(cursor); cursor = cursor.minusDays(1)) n++;
+        return n;
+    }
+
+    /** Lundi de la semaine de `date`. */
+    public static LocalDate weekStart(LocalDate date) {
+        return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    /** Prières de la semaine faites dans l'un des lieux donnés. */
+    public static int weekCount(
+            NavigableMap<LocalDate, Map<Prayer, PrayPlace>> places, LocalDate date, Collection<PrayPlace> counted) {
+        LocalDate monday = weekStart(date);
+        return (int) places.subMap(monday, true, monday.plusDays(6), true).values().stream()
+                .flatMap(m -> m.values().stream())
+                .filter(Objects::nonNull)
+                .filter(counted::contains)
+                .count();
+    }
+
+    /** Semaines terminées d'affilée à l'objectif, juste avant la semaine de `today`. */
+    public static int weeksAtGoal(
+            NavigableMap<LocalDate, Map<Prayer, PrayPlace>> places, LocalDate today, int goal, Collection<PrayPlace> counted) {
+        if (places.isEmpty()) return 0;
+        LocalDate first = weekStart(places.firstKey());
+        int n = 0;
+        for (LocalDate cursor = weekStart(today).minusWeeks(1);
+                !cursor.isBefore(first) && weekCount(places, cursor, counted) >= goal;
+                cursor = cursor.minusWeeks(1)) {
+            n++;
+        }
+        return n;
+    }
+
+    /** Pour une femme, toute prière en groupe compte aussi. */
+    public static List<PrayPlace> countedPlaces(String gender) {
+        return "f".equals(gender) ? List.of(PrayPlace.MOSQUE, PrayPlace.GROUP) : List.of(PrayPlace.MOSQUE);
+    }
+}

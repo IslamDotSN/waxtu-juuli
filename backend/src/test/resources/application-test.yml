@@ -1,0 +1,4 @@
+aflaha:
+  auth:
+    supabase-url: https://test.supabase.co
+    jwt-secret: secret-de-test-qui-fait-au-moins-32-octets
