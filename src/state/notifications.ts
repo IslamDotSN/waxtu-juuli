@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { addDays } from '@/lib/dates';
 import { LatLng, PrayerId, prayerName } from '@/lib/prayers';
-import { keepSoonest, planDay, Reminder, reminderId } from '@/lib/reminders';
+import { keepSoonest, planDay, planDepartures, Reminder, reminderId } from '@/lib/reminders';
 import { DEFAULT_SETTINGS, getDaySchedule, ScheduleSettings } from '@/lib/schedule';
 import { PrayerLog } from '@/lib/streaks';
 
@@ -50,6 +50,12 @@ function content(r: Reminder, settings: AppSettings): Notifications.Notification
       return r.chosen
         ? { title: `C'est ton heure pour ${name}`, body: `Tu avais prévu de prier à ${hhmm}. Pense à cocher ta prière.` }
         : { title: `C'est l'heure de ${name}`, body: 'Pense à cocher ta prière dans Aflaha.' };
+    case 'depart': {
+      const where = settings.mosque.name.trim() || 'la mosquée';
+      return r.jumua
+        ? { title: "Pars maintenant pour Al-Jumu'a", body: `${settings.mosque.travelMinutes} min jusqu'à ${where}. Pense à la sourate Al-Kahf.` }
+        : { title: `Pars maintenant pour ${name}`, body: `${settings.mosque.travelMinutes} min jusqu'à ${where} : en partant maintenant, tu y seras pour la première takbir.` };
+    }
     case 'dernier_appel':
       return {
         title: `${name} se termine dans ${minutes.lastCallMinutes} min`,
@@ -84,6 +90,9 @@ export async function schedulePrayerNotifications(
     if (seen.has(s.day)) continue;
     seen.add(s.day);
     planned.push(...planDay(s.day, s.intervals, log[s.day], settings.reminders, now, settings.plannedTimes));
+    planned.push(
+      ...planDepartures(s.day, s.intervals, log[s.day], settings.mosque, settings.gender, now, settings.plannedTimes),
+    );
   }
   for (const r of keepSoonest(planned)) {
     await Notifications.scheduleNotificationAsync({
@@ -94,8 +103,9 @@ export async function schedulePrayerNotifications(
   }
 }
 
-/** La prière vient d'être cochée : son rappel d'heure et son dernier appel n'ont plus lieu d'être. */
+/** La prière vient d'être cochée : son rappel d'heure, son départ et son dernier appel n'ont plus lieu d'être. */
 export async function cancelRemindersFor(day: string, prayer: PrayerId): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(reminderId(day, prayer, 'heure'));
+  await Notifications.cancelScheduledNotificationAsync(reminderId(day, prayer, 'depart'));
   await Notifications.cancelScheduledNotificationAsync(reminderId(day, prayer, 'dernier_appel'));
 }

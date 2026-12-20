@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import ChallengeSheet from '@/components/ChallengeSheet';
 import MarkSheet from '@/components/MarkSheet';
+import ReflectionSheet from '@/components/ReflectionSheet';
 import { colors, fonts } from '@/constants/theme';
 import { addDays, dayKey, formatCountdown, formatTime } from '@/lib/dates';
 import { plannedTime } from '@/lib/plannedTimes';
@@ -41,6 +43,8 @@ export default function LaPriere() {
   const now = useNow();
   const [offset, setOffset] = useState(0);
   const [marking, setMarking] = useState<PrayerId | null>(null);
+  const [reflecting, setReflecting] = useState<{ prayer: PrayerId; afterwards: boolean } | null>(null);
+  const [choosingChallenge, setChoosingChallenge] = useState(false);
 
   const today = prayerDay(place, now);
   const day = addDays(today, offset);
@@ -57,6 +61,17 @@ export default function LaPriere() {
   const current = offset === 0 ? windows.find((w) => windowState(w, now) === 'open') : undefined;
   const next = nextPrayer(place, now);
   const markingWindow = windows.find((w) => w.id === marking);
+
+  /** Coche la prière, puis propose le bilan si la personne suit son khushu ou la mosquée. */
+  const mark = (id: PrayerId, s: PrayerStatus | null, afterwards: boolean, fromSheet: boolean) => {
+    setStatus(key, id, s);
+    const wantsReflection =
+      settings.mosque.enabled || (settings.khushu.enabled && settings.khushu.prayers.includes(id));
+    if ((s !== 'on_time' && s !== 'late') || !wantsReflection) return;
+    // iOS n'ouvre pas une feuille pendant qu'une autre se ferme : on attend la fin de l'animation.
+    if (fromSheet) setTimeout(() => setReflecting({ prayer: id, afterwards }), 400);
+    else setReflecting({ prayer: id, afterwards });
+  };
 
   return (
     <View style={styles.page}>
@@ -96,7 +111,7 @@ export default function LaPriere() {
               planned={plannedTime(current, settings.plannedTimes).at}
               status={dayLog[current.id]}
               now={now}
-              onPrayed={() => setStatus(key, current.id, 'on_time')}
+              onPrayed={() => mark(current.id, 'on_time', false, false)}
             />
           ) : (
             <View style={styles.card}>
@@ -165,12 +180,27 @@ export default function LaPriere() {
           isOpen={windowState(markingWindow, now) === 'open'}
           status={dayLog[markingWindow.id]}
           onSelect={(s) => {
-            setStatus(key, markingWindow.id, s);
             setMarking(null);
+            mark(markingWindow.id, s, windowState(markingWindow, now) === 'closed', true);
           }}
           onClose={() => setMarking(null)}
         />
       ) : null}
+
+      {reflecting ? (
+        <ReflectionSheet
+          day={key}
+          prayer={reflecting.prayer}
+          name={prayerName(reflecting.prayer, names)}
+          afterwards={reflecting.afterwards}
+          onClose={() => setReflecting(null)}
+          onOpenChallenge={() => {
+            setReflecting(null);
+            setTimeout(() => setChoosingChallenge(true), 400);
+          }}
+        />
+      ) : null}
+      {choosingChallenge ? <ChallengeSheet today={today} onClose={() => setChoosingChallenge(false)} /> : null}
     </View>
   );
 }
