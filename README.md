@@ -1,4 +1,4 @@
-# WaxtuJuuli
+# Aflaha
 
 App mobile (iOS puis Android) qui donne les heures et les plages de prière, et accompagne la personne
 pour être régulière : à chaque prière, elle indique si elle a prié à l'heure, en retard ou pas du tout,
@@ -64,4 +64,4 @@ Les dossiers `ios/` et `android/` ne sont plus versionnés : Expo les génère �
 3. Android : `npx eas-cli@latest build --platform android --profile production`, puis
    `npx eas-cli@latest submit --platform android` (compte Google Play Console nécessaire).
 
-Identifiant de l'app : `com.waxtujuuli` (iOS et Android), modifiable dans `app.json` avant la première publication.
+Identifiant de l'app : `app.aflaha` (iOS et Android), modifiable dans `app.json` avant la première publication.

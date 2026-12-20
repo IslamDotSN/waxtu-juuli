@@ -49,7 +49,7 @@ function content(r: Reminder, settings: AppSettings): Notifications.Notification
     case 'heure':
       return r.chosen
         ? { title: `C'est ton heure pour ${name}`, body: `Tu avais prévu de prier à ${hhmm}. Pense à cocher ta prière.` }
-        : { title: `C'est l'heure de ${name}`, body: 'Pense à cocher ta prière dans WaxtuJuuli.' };
+        : { title: `C'est l'heure de ${name}`, body: 'Pense à cocher ta prière dans Aflaha.' };
     case 'dernier_appel':
       return {
         title: `${name} se termine dans ${minutes.lastCallMinutes} min`,

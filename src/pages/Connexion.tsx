@@ -38,7 +38,7 @@ export default function Connexion() {
         <View style={styles.logo}>
           <Ionicons name="flame" size={48} color={colors.gold} />
         </View>
-        <Text style={styles.name}>WaxtuJuuli</Text>
+        <Text style={styles.name}>Aflaha</Text>
         <Text style={styles.tagline}>Les 5 prières, chaque jour, à ton heure.</Text>
       </View>
 

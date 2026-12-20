@@ -181,7 +181,7 @@ export default function Reglages() {
               <Text style={styles.rowTitle}>{auth.session ? 'Connecté' : 'Sans compte'}</Text>
               <Text style={styles.rowSub}>
                 {auth.session
-                  ? (auth.session.user.email ?? 'Compte WaxtuJuuli')
+                  ? (auth.session.user.email ?? 'Compte Aflaha')
                   : 'Tes séries restent sur ce téléphone.'}
               </Text>
             </View>

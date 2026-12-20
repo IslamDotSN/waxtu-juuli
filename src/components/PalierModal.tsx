@@ -38,7 +38,7 @@ export default function PalierModal() {
         <Pressable
           accessibilityRole="button"
           onPress={() =>
-            Share.share({ message: `${reached} jours de suite avec les 5 prières sur WaxtuJuuli.` }).catch(
+            Share.share({ message: `${reached} jours de suite avec les 5 prières sur Aflaha.` }).catch(
               () => undefined,
             )
           }

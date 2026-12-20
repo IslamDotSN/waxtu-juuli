@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// Préfixe interne hérité de l'ancien nom (WaxtuJuuli) : le garder évite de perdre
+// les données déjà enregistrées sur les téléphones.
 const PREFIX = 'waxtujuuli:';
 
 export async function loadJSON<T>(key: string, fallback: T): Promise<T> {

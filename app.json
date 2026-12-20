@@ -1,23 +1,23 @@
 {
   "expo": {
-    "name": "WaxtuJuuli",
-    "slug": "waxtujuuli",
+    "name": "Aflaha",
+    "slug": "aflaha",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "waxtujuuli",
+    "scheme": "aflaha",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.waxtujuuli",
+      "bundleIdentifier": "app.aflaha",
       "supportsTablet": false,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "WaxtuJuuli utilise ta position pour calculer les heures de prière de ta ville.",
+        "NSLocationWhenInUseUsageDescription": "Aflaha utilise ta position pour calculer les heures de prière de ta ville.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "usesAppleSignIn": true
     },
     "android": {
-      "package": "com.waxtujuuli",
+      "package": "app.aflaha",
       "adaptiveIcon": {
         "backgroundColor": "#029e3d",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
