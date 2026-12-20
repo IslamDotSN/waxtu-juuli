@@ -1,10 +1,11 @@
 import * as Location from 'expo-location';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { DAKAR, LatLng, PrayerId } from '@/lib/prayers';
 import { PrayerLog, PrayerStatus } from '@/lib/streaks';
 
-import { schedulePrayerNotifications } from './notifications';
+import { cancelLastCall, schedulePrayerNotifications } from './notifications';
 import { loadJSON, saveJSON } from './storage';
 
 type Place = LatLng & { city: string | null };
@@ -59,8 +60,21 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     })();
   }, [refreshLocation]);
 
+  // Les rappels sont reprogrammés quand la position change (et à l'ouverture).
+  // On lit le journal du moment sans relancer la programmation à chaque coche.
+  const logRef = useRef(log);
   useEffect(() => {
-    if (ready) schedulePrayerNotifications(place).catch(() => undefined);
+    logRef.current = log;
+  }, [log]);
+  useEffect(() => {
+    if (!ready) return;
+    const reschedule = () => schedulePrayerNotifications(place, logRef.current).catch(() => undefined);
+    reschedule();
+    // Retour dans l'app : le fuseau a pu changer (voyage) et les jours programmés avancent.
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') reschedule();
+    });
+    return () => sub.remove();
   }, [ready, place]);
 
   const setStatus = useCallback((day: string, prayer: PrayerId, status: PrayerStatus | null) => {
@@ -72,6 +86,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       saveJSON('log', next).catch(() => undefined);
       return next;
     });
+    if (status) cancelLastCall(day, prayer).catch(() => undefined);
   }, []);
 
   const value = useMemo(

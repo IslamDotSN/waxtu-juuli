@@ -21,9 +21,10 @@ describe('getPrayerWindows', () => {
     expect(windows[3].end.getTime()).toBe(windows[4].start.getTime());
   });
 
-  it('fait durer Guéwé jusqu’au Fadjr du lendemain', () => {
+  it('fait durer Guéwé jusqu’à la fin du premier tiers de la nuit', () => {
     const tomorrow = getPrayerWindows(DAKAR, new Date(2026, 11, 20, 12));
-    expect(windows[4].end.getTime()).toBe(tomorrow[0].start.getTime());
+    const night = tomorrow[0].start.getTime() - windows[3].start.getTime();
+    expect(windows[4].end.getTime()).toBeCloseTo(windows[3].start.getTime() + night / 3, -1);
   });
 });
 
@@ -32,7 +33,7 @@ describe('prayerDay et nextPrayer', () => {
     const night = new Date(2026, 11, 20, 2, 0);
     expect(prayerDay(DAKAR, night).getDate()).toBe(19);
     const guewe = getPrayerWindows(DAKAR, prayerDay(DAKAR, night))[4];
-    expect(windowState(guewe, night)).toBe('open');
+    expect(windowState(guewe, night)).toBe('closed');
     expect(nextPrayer(DAKAR, night).id).toBe('fadjr');
   });
 });

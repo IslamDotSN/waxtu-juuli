@@ -1,6 +1,5 @@
-import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
-
-import { addDays } from './dates';
+import { addDays, dayKey } from './dates';
+import { getDaySchedule } from './schedule';
 
 export type PrayerId = 'fadjr' | 'tisbar' | 'takussan' | 'timis' | 'guewe';
 
@@ -26,28 +25,23 @@ export type LatLng = { latitude: number; longitude: number };
 /** Dakar, utilisé tant que la position n'est pas connue. */
 export const DAKAR: LatLng = { latitude: 14.6928, longitude: -17.4467 };
 
-function computeTimes(coords: LatLng, date: Date): PrayerTimes {
-  const params = CalculationMethod.MuslimWorldLeague();
-  // Rite malékite : l'ombre égale à la hauteur de l'objet (même calcul que « Shafi » dans adhan).
-  params.madhab = Madhab.Shafi;
-  return new PrayerTimes(new Coordinates(coords.latitude, coords.longitude), date, params);
+/** Fuseau du téléphone (les heures affichées sont celles du téléphone). */
+function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Africa/Dakar';
 }
 
 /**
- * Les 5 plages d'une journée :
+ * Les 5 plages d'une journée (calcul détaillé dans `schedule.ts`) :
  * Fadjr jusqu'au lever du soleil, Tisbar jusqu'à Takussan, Takussan jusqu'au coucher (Timis),
- * Timis jusqu'à Guéwé, Guéwé jusqu'au Fadjr du lendemain.
+ * Timis jusqu'à Guéwé, Guéwé jusqu'à la fin du premier tiers de la nuit.
  */
 export function getPrayerWindows(coords: LatLng, date: Date): PrayerWindow[] {
-  const t = computeTimes(coords, date);
-  const tomorrow = computeTimes(coords, addDays(date, 1));
-  return [
-    { id: 'fadjr', start: t.fajr, end: t.sunrise },
-    { id: 'tisbar', start: t.dhuhr, end: t.asr },
-    { id: 'takussan', start: t.asr, end: t.maghrib },
-    { id: 'timis', start: t.maghrib, end: t.isha },
-    { id: 'guewe', start: t.isha, end: tomorrow.fajr },
-  ];
+  // Midi : toujours après le Fadjr, donc dans la journée de prière de `date`.
+  const noon = new Date(date);
+  noon.setHours(12, 0, 0, 0);
+  return getDaySchedule(coords.latitude, coords.longitude, noon, deviceTimeZone()).intervals.map(
+    ({ id, start, end }) => ({ id, start, end }),
+  );
 }
 
 export type WindowState = 'upcoming' | 'open' | 'closed';
@@ -66,9 +60,9 @@ export function nextPrayer(coords: LatLng, now: Date): PrayerWindow {
 
 /**
  * Journée de prière en cours : elle commence au Fadjr.
- * Entre minuit et le Fadjr, on est encore dans la journée d'hier (Guéwé est toujours ouverte).
+ * Entre minuit et le Fadjr, on est encore dans la journée d'hier (Guéwé peut encore y être indiquée).
  */
 export function prayerDay(coords: LatLng, now: Date): Date {
-  const today = computeTimes(coords, now);
-  return now < today.fajr ? addDays(now, -1) : now;
+  const { day } = getDaySchedule(coords.latitude, coords.longitude, now, deviceTimeZone());
+  return dayKey(now) === day ? now : addDays(now, -1);
 }
