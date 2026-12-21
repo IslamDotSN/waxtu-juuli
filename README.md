@@ -66,13 +66,23 @@ Tests de l'API (lancent un vrai PostgreSQL, sans Docker) : `cd backend && ./mvnw
 
 ## Déployer l'API
 
+En production, utiliser `docker-compose.prod.yml` : il lance seulement l'API et se branche sur une base PostgreSQL déjà en place.
+`docker-compose.yml` reste le fichier local (Postgres Docker + API sur le port 7812).
+
+Sur Dokploy : Compose Path `./docker-compose.prod.yml`, domaine vers le service `api`, port `8080`.
+
+Le Postgres auto-hébergé n'expose pas `5432` sur Internet. L'API rejoint le réseau Docker de Supabase
+(`SUPABASE_DOCKER_NETWORK`) et se connecte au conteneur de la base, par exemple `islamic-apps-supabase-ulq6tc-db-1:5432`.
+Flyway a besoin de cette connexion directe, pas du pooler en mode transaction.
+
 L'image se construit avec `backend/Dockerfile` (n'importe quel hébergeur de conteneurs : Render, Railway, Fly.io, Cloud Run…)
 et a besoin d'une base PostgreSQL. Flyway crée les tables au démarrage.
 
 | Variable | Valeur |
 | --- | --- |
-| `DB_URL` | `jdbc:postgresql://hôte:5432/base` (on peut prendre la base Postgres du projet Supabase) |
-| `DB_USER`, `DB_PASSWORD` | identifiants de la base |
+| `SUPABASE_DOCKER_NETWORK` | `islamic-apps-supabase-ulq6tc_default` |
+| `DB_URL` | `jdbc:postgresql://islamic-apps-supabase-ulq6tc-db-1:5432/postgres` (nom du conteneur Docker, pas le domaine public) |
+| `DB_USER`, `DB_PASSWORD` | identifiants Postgres, en général `postgres` |
 | `SUPABASE_URL` | `https://xxxx.supabase.co` |
 | `SUPABASE_JWT_SECRET` | seulement pour un ancien projet Supabase qui signe encore en HS256 |
 | `SUPABASE_SERVICE_ROLE_KEY` | facultatif : suppression de compte et upload des illustrations. Jamais dans Expo ni dans le navigateur |

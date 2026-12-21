@@ -1,0 +1,33 @@
+# Production : l'API seulement. Postgres n'est pas publié sur Internet (5432 fermé).
+# L'API rejoint islamic-apps-supabase-ulq6tc_default et parle au conteneur islamic-apps-supabase-ulq6tc-db-1.
+# Dokploy : Compose Path = ./docker-compose.prod.yml ; domaine vers le service api, port 8080.
+# Les variables viennent de l'hébergeur, pas d'un fichier .env du dépôt.
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      PORT: "8080"
+      DB_URL: ${DB_URL:?Mettre DB_URL}
+      DB_USER: ${DB_USER:?Mettre DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Mettre DB_PASSWORD}
+      SUPABASE_URL: ${SUPABASE_URL:?Mettre SUPABASE_URL}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-${JWT_SECRET:-}}
+      SUPABASE_AUTH_REQUIRED: "true"
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      TREASURES_BUCKET: ${TREASURES_BUCKET:-treasures}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Mettre CORS_ALLOWED_ORIGINS}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
+    expose:
+      - "8080"
+    networks:
+      - default
+      - supabase
+
+networks:
+  supabase:
+    external: true
+    name: ${SUPABASE_DOCKER_NETWORK:?Mettre SUPABASE_DOCKER_NETWORK}

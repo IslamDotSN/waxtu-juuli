@@ -116,7 +116,7 @@ Ne pas inventer de hadiths ni de références pour la production.
 
 ## Déploiement
 
-- API : image `backend/Dockerfile`, PostgreSQL, Flyway au démarrage. Ajouter `CORS_ALLOWED_ORIGINS` avec l’URL publique du back-office.
+- API : `docker-compose.prod.yml` (service `api`, port 8080), image `backend/Dockerfile`, PostgreSQL joint par le réseau Docker interne, Flyway au démarrage. Ajouter `CORS_ALLOWED_ORIGINS` avec l’URL publique du back-office.
 - Back-office : `apps/admin`, `npm run build` puis `npm start`, ou tout hébergeur Next.js. Uniquement les variables `NEXT_PUBLIC_*`.
 - App mobile : `EXPO_PUBLIC_API_URL` pointe vers l’API. Les types de `apps/mobile/src/lib/treasures.ts` suivent le contrat V4 ; les quatre écrans restent mis à jour à part.
 
