@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { MOSQUE_GOALS, MosqueSettings } from '@/lib/habits';
 import { PRAYER_IDS, PrayerId, prayerName } from '@/lib/prayers';
 import { usePrayer } from '@/state/PrayerContext';
@@ -28,6 +29,7 @@ export default function MosqueSheet({ onClose }: { onClose: () => void }) {
     });
 
   const save = () => {
+    track(current.enabled ? 'Mosque Settings Saved' : 'Mosque Tracking Enabled', { weekly_goal: draft.weeklyGoal });
     updateSettings({ mosque: { ...draft, enabled: true } });
     onClose();
   };
@@ -100,6 +102,7 @@ export default function MosqueSheet({ onClose }: { onClose: () => void }) {
         <Pressable
           accessibilityRole="button"
           onPress={() => {
+            track('Mosque Tracking Disabled');
             updateSettings({ mosque: { ...current, enabled: false } });
             onClose();
           }}
@@ -125,8 +128,8 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 
 const styles = StyleSheet.create({
   block: { marginTop: 14, gap: 8 },
-  label: { fontFamily: fonts.body, fontSize: 15, color: colors.text },
-  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  label: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
+  hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
   input: {
     height: 48,
     borderWidth: 1.5,
@@ -134,7 +137,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     fontFamily: fonts.body,
-    fontSize: 16,
+    fontSize: 17,
     color: colors.text,
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -149,9 +152,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipOn: { backgroundColor: colors.night, borderColor: colors.night },
-  chipText: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  chipText: { fontFamily: fonts.body, fontSize: 15, color: colors.text },
   primary: { backgroundColor: colors.greenDark, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 18 },
-  primaryText: { fontFamily: fonts.body, fontSize: 17, color: '#fff' },
+  primaryText: { fontFamily: fonts.body, fontSize: 18, color: '#fff' },
   secondary: { alignItems: 'center', paddingVertical: 12 },
-  secondaryText: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  secondaryText: { fontFamily: fonts.body, fontSize: 16, color: colors.muted },
 });

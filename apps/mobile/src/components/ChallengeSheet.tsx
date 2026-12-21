@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { CHALLENGES } from '@/lib/content';
 import { dayKey } from '@/lib/dates';
 import { usePrayer } from '@/state/PrayerContext';
@@ -16,6 +17,7 @@ export default function ChallengeSheet({ today, onClose }: { today: Date; onClos
   const start = () => {
     if (!picked) return;
     const same = settings.challenge?.id === picked;
+    if (!same) track('Challenge Started', { challenge: picked });
     updateSettings({ challenge: { id: picked, start: same ? settings.challenge!.start : dayKey(today) } });
     onClose();
   };
@@ -56,6 +58,7 @@ export default function ChallengeSheet({ today, onClose }: { today: Date; onClos
         <Pressable
           accessibilityRole="button"
           onPress={() => {
+            track('Challenge Stopped');
             updateSettings({ challenge: null });
             onClose();
           }}
@@ -80,12 +83,12 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   itemOn: { borderColor: colors.greenDark, backgroundColor: colors.greenSoft },
-  title: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
-  detail: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
+  title: { fontFamily: fonts.body, fontSize: 17, color: colors.text },
+  detail: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 2 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border },
   radioOn: { borderWidth: 7, borderColor: colors.greenDark },
   primary: { backgroundColor: colors.greenDark, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 16 },
-  primaryText: { fontFamily: fonts.body, fontSize: 17, color: '#fff' },
+  primaryText: { fontFamily: fonts.body, fontSize: 18, color: '#fff' },
   secondary: { alignItems: 'center', paddingVertical: 12 },
-  secondaryText: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  secondaryText: { fontFamily: fonts.body, fontSize: 16, color: colors.muted },
 });

@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { addDays } from '@/lib/dates';
 import { LatLng, PrayerId, prayerName } from '@/lib/prayers';
-import { keepSoonest, planDay, planDepartures, Reminder, reminderId } from '@/lib/reminders';
+import { keepSoonest, planDay, planDepartures, Reminder, reminderId, reminderStillNeeded } from '@/lib/reminders';
 import { DEFAULT_SETTINGS, getDaySchedule, ScheduleSettings } from '@/lib/schedule';
 import { PrayerLog } from '@/lib/streaks';
 
@@ -13,13 +13,30 @@ import type { AppSettings } from './PrayerContext';
 /** On prépare 5 jours de rappels ; la limite iOS (64 en attente) coupe au besoin les plus lointains. */
 const DAYS_AHEAD = 5;
 
+/** Journal courant, pour taire un rappel de plage si la prière vient d'être cochée. */
+let currentLog: PrayerLog = {};
+
+export function setNotificationLog(log: PrayerLog): void {
+  currentLog = log;
+}
+
+const SHOW = {
+  shouldShowBanner: true,
+  shouldShowList: true,
+  shouldPlaySound: true,
+  shouldSetBadge: false,
+};
+
+const HIDE = {
+  shouldShowBanner: false,
+  shouldShowList: false,
+  shouldPlaySound: false,
+  shouldSetBadge: false,
+};
+
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) =>
+    reminderStillNeeded(notification.request.identifier, currentLog) ? SHOW : HIDE,
 });
 
 export async function ensureNotificationPermission(): Promise<boolean> {
@@ -46,10 +63,19 @@ function content(r: Reminder, settings: AppSettings): Notifications.Notification
   switch (r.kind) {
     case 'avant':
       return { title: `${name} dans ${minutes.beforeMinutes} min`, body: 'Prépare-toi pour la prière.' };
+    case 'entree':
+      return { title: `C'est l'entrée de ${name}`, body: 'La plage vient de commencer. Pense à cocher ta prière.' };
+    case 'avant_heure':
+      return {
+        title: `${name} dans ${minutes.beforePlannedMinutes} min`,
+        body: 'C’est bientôt ton heure de prier.',
+      };
     case 'heure':
       return r.chosen
         ? { title: `C'est ton heure pour ${name}`, body: `Tu avais prévu de prier à ${hhmm}. Pense à cocher ta prière.` }
         : { title: `C'est l'heure de ${name}`, body: 'Pense à cocher ta prière dans Aflaha.' };
+    case 'durant':
+      return { title: `${name} : la plage est en cours`, body: "Tu n'as pas encore coché cette prière." };
     case 'depart': {
       const where = settings.mosque.name.trim() || 'la mosquée';
       return r.jumua
@@ -65,19 +91,38 @@ function content(r: Reminder, settings: AppSettings): Notifications.Notification
 }
 
 /**
- * Reprogramme tous les rappels. À appeler à l'ouverture de l'app, quand la position, les réglages
- * ou le fuseau changent : les notifications locales gardent l'heure absolue calculée au moment
- * où elles ont été programmées.
+ * Reprogramme tous les rappels. À appeler à l'ouverture de l'app, quand la position, les réglages,
+ * le journal ou le fuseau changent : les notifications locales gardent l'heure absolue calculée
+ * au moment où elles ont été programmées.
  */
-export async function schedulePrayerNotifications(
+let scheduleChain: Promise<void> = Promise.resolve();
+let scheduleGeneration = 0;
+
+export function schedulePrayerNotifications(
   coords: LatLng,
   log: PrayerLog,
   settings: AppSettings,
   schedule: ScheduleSettings = DEFAULT_SETTINGS,
 ): Promise<void> {
+  setNotificationLog(log);
+  const generation = ++scheduleGeneration;
+  const run = () => scheduleNow(coords, log, settings, schedule, generation);
+  scheduleChain = scheduleChain.then(run, run);
+  return scheduleChain;
+}
+
+async function scheduleNow(
+  coords: LatLng,
+  log: PrayerLog,
+  settings: AppSettings,
+  schedule: ScheduleSettings,
+  generation: number,
+): Promise<void> {
+  if (generation !== scheduleGeneration) return;
   const granted = await ensureNotificationPermission();
-  if (!granted) return;
+  if (!granted || generation !== scheduleGeneration) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
+  if (generation !== scheduleGeneration) return;
   const now = new Date();
   const timeZone = deviceTimeZone();
   const planned: Reminder[] = [];
@@ -95,6 +140,7 @@ export async function schedulePrayerNotifications(
     );
   }
   for (const r of keepSoonest(planned)) {
+    if (generation !== scheduleGeneration) return;
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
       content: content(r, settings),
@@ -103,9 +149,15 @@ export async function schedulePrayerNotifications(
   }
 }
 
-/** La prière vient d'être cochée : son rappel d'heure, son départ et son dernier appel n'ont plus lieu d'être. */
+const WINDOW_KINDS = ['entree', 'avant_heure', 'heure', 'durant', 'depart', 'dernier_appel'] as const;
+
+/** La prière vient d'être cochée : les rappels encore utiles seulement si elle n'est pas faite n'ont plus lieu d'être. */
 export async function cancelRemindersFor(day: string, prayer: PrayerId): Promise<void> {
-  await Notifications.cancelScheduledNotificationAsync(reminderId(day, prayer, 'heure'));
-  await Notifications.cancelScheduledNotificationAsync(reminderId(day, prayer, 'depart'));
-  await Notifications.cancelScheduledNotificationAsync(reminderId(day, prayer, 'dernier_appel'));
+  await Promise.all(
+    WINDOW_KINDS.map(async (kind) => {
+      const id = reminderId(day, prayer, kind);
+      await Notifications.cancelScheduledNotificationAsync(id);
+      await Notifications.dismissNotificationAsync(id).catch(() => undefined);
+    }),
+  );
 }

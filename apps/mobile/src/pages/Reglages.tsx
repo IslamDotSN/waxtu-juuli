@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MosqueSheet from '@/components/MosqueSheet';
 import TimeSheet from '@/components/TimeSheet';
 import { colors, fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { formatTime } from '@/lib/dates';
 import { apiAvailable } from '@/lib/api';
 import { Gender } from '@/lib/habits';
@@ -18,16 +19,16 @@ import { deleteAccount } from '@/state/sync';
 import { useNow } from '@/state/useNow';
 
 const BEFORE_CHOICES = [0, 5, 10, 15, 30];
+const BEFORE_PLANNED_CHOICES = [0, 5, 10];
 const LAST_CALL_CHOICES = [0, 10, 20, 30];
 const NAME_CHOICES: [NameMode, string][] = [
   ['wolof', 'Wolof'],
   ['arabe', 'Arabe'],
   ['les_deux', 'Les deux'],
 ];
-const GENDER_CHOICES: [Gender | null, string][] = [
+const GENDER_CHOICES: [Gender, string][] = [
   ['m', 'Un homme'],
   ['f', 'Une femme'],
-  [null, 'Ne pas dire'],
 ];
 
 export default function Reglages() {
@@ -54,8 +55,15 @@ export default function Reglages() {
   const reminders = settings.reminders;
   const names = settings.names;
 
-  const setReminders = (patch: Partial<ReminderSettings>) =>
+  const setReminders = (patch: Partial<ReminderSettings>) => {
+    const key = Object.keys(patch)[0] ?? 'reminders';
+    const value = patch[key as keyof ReminderSettings];
+    track('Reminder Setting Changed', {
+      setting: key,
+      value: typeof value === 'boolean' || typeof value === 'number' ? value : null,
+    });
     updateSettings({ reminders: { ...reminders, ...patch } });
+  };
 
   const confirmDelete = () =>
     Alert.alert('Supprimer ton compte ?', 'Tes séries et tes bilans seront effacés du serveur. On ne pourra pas les récupérer.', [
@@ -63,21 +71,36 @@ export default function Reglages() {
       {
         text: 'Supprimer',
         style: 'destructive',
-        onPress: () =>
+        onPress: () => {
+          track('Account Delete Confirmed');
           deleteAccount()
-            .then(() => auth.signOut())
-            .catch(() => Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.')),
+            .then(() => {
+              track('Account Deleted');
+              return auth.signOut();
+            })
+            .catch(() => {
+              track('Account Delete Failed');
+              Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
+            });
+        },
       },
     ]);
 
-  const toggleMuted = (id: PrayerId) =>
-    setReminders({
-      muted: reminders.muted.includes(id) ? reminders.muted.filter((m) => m !== id) : [...reminders.muted, id],
+  const toggleMuted = (id: PrayerId) => {
+    const muted = reminders.muted.includes(id);
+    track('Prayer Reminder Toggled', { prayer: id, enabled: muted });
+    updateSettings({
+      reminders: {
+        ...reminders,
+        muted: muted ? reminders.muted.filter((m) => m !== id) : [...reminders.muted, id],
+      },
     });
+  };
 
   const locate = async () => {
     setLocating('busy');
     const ok = await refreshLocation().catch(() => false);
+    track('Location Permission', { granted: ok, context: 'settings' });
     setLocating(ok ? 'idle' : 'refused');
   };
 
@@ -94,7 +117,10 @@ export default function Reglages() {
             </View>
             <Switch
               value={khushu.enabled}
-              onValueChange={(v) => updateSettings({ khushu: { ...khushu, enabled: v } })}
+              onValueChange={(v) => {
+                track(v ? 'Khushu Tracking Enabled' : 'Khushu Tracking Disabled', { source: 'reglages' });
+                updateSettings({ khushu: { ...khushu, enabled: v } });
+              }}
               trackColor={{ true: colors.green, false: colors.border }}
             />
           </View>
@@ -117,7 +143,10 @@ export default function Reglages() {
           ) : null}
           <Pressable
             accessibilityRole="button"
-            onPress={() => setEditingMosque(true)}
+            onPress={() => {
+              track('Mosque Settings Opened', { source: 'reglages' });
+              setEditingMosque(true);
+            }}
             style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>{settings.gender === 'f' ? 'Prier en groupe' : 'Prier à la mosquée'}</Text>
@@ -141,7 +170,10 @@ export default function Reglages() {
                   key={label}
                   accessibilityRole="button"
                   accessibilityState={{ selected: settings.gender === g }}
-                  onPress={() => updateSettings({ gender: g })}
+                  onPress={() => {
+                    track('Gender Preference Set', { answered: true });
+                    updateSettings({ gender: g });
+                  }}
                   style={[styles.segmentItem, settings.gender === g && styles.segmentActive]}>
                   <Text style={[styles.segmentText, settings.gender === g && styles.segmentTextActive]}>{label}</Text>
                 </Pressable>
@@ -149,7 +181,7 @@ export default function Reglages() {
             </View>
           </View>
         </Section>
-        <Text style={styles.explain}>Facultatif. Sert seulement à adapter la partie mosquée.</Text>
+        <Text style={styles.explain}>Sert à adapter la partie mosquée, et à proposer la dispense seulement aux femmes.</Text>
 
         <Section title="Mes heures de prière">
           {windows.map((w, i) => {
@@ -159,7 +191,10 @@ export default function Reglages() {
                 key={w.id}
                 accessibilityRole="button"
                 accessibilityHint="Choisir mon heure"
-                onPress={() => setEditing(w.id)}
+                onPress={() => {
+                  track('Planned Time Opened', { prayer: w.id });
+                  setEditing(w.id);
+                }}
                 style={[styles.row, i > 0 && styles.rowBorder]}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle}>{prayerName(w.id, names)}</Text>
@@ -192,12 +227,45 @@ export default function Reglages() {
           </View>
           <View style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>À l’entrée de la plage</Text>
+              <Text style={styles.rowSub}>Seulement si la prière n’est pas encore cochée</Text>
+            </View>
+            <Switch
+              value={reminders.atEntry}
+              onValueChange={(v) => setReminders({ atEntry: v })}
+              trackColor={{ true: colors.green, false: colors.border }}
+            />
+          </View>
+          <View style={[styles.row, styles.rowBorder]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Avant mon heure de prière</Text>
+              <Text style={styles.rowSub}>5 ou 10 minutes avant l’heure choisie ou proposée</Text>
+              <Choices
+                values={BEFORE_PLANNED_CHOICES}
+                selected={reminders.beforePlannedMinutes ?? 0}
+                onSelect={(v) => setReminders({ beforePlannedMinutes: v })}
+              />
+            </View>
+          </View>
+          <View style={[styles.row, styles.rowBorder]}>
+            <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>À mon heure de prière</Text>
               <Text style={styles.rowSub}>Seulement si la prière n’est pas encore cochée</Text>
             </View>
             <Switch
               value={reminders.atPlanned}
               onValueChange={(v) => setReminders({ atPlanned: v })}
+              trackColor={{ true: colors.green, false: colors.border }}
+            />
+          </View>
+          <View style={[styles.row, styles.rowBorder]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Pendant la plage</Text>
+              <Text style={styles.rowSub}>Au milieu, si la prière n’est pas encore cochée</Text>
+            </View>
+            <Switch
+              value={reminders.during}
+              onValueChange={(v) => setReminders({ during: v })}
               trackColor={{ true: colors.green, false: colors.border }}
             />
           </View>
@@ -262,7 +330,10 @@ export default function Reglages() {
                   key={mode}
                   accessibilityRole="button"
                   accessibilityState={{ selected: names === mode }}
-                  onPress={() => updateSettings({ names: mode })}
+                  onPress={() => {
+                    track('Prayer Names Changed', { mode });
+                    updateSettings({ names: mode });
+                  }}
                   style={[styles.segmentItem, names === mode && styles.segmentActive]}>
                   <Text style={[styles.segmentText, names === mode && styles.segmentTextActive]}>{label}</Text>
                 </Pressable>
@@ -274,18 +345,12 @@ export default function Reglages() {
         <Section title="Compte">
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>{auth.session ? 'Connecté' : 'Sans compte'}</Text>
-              <Text style={styles.rowSub}>
-                {auth.session
-                  ? (auth.session.user.email ?? 'Compte Aflaha')
-                  : 'Tes séries restent sur ce téléphone.'}
-              </Text>
+              <Text style={styles.rowTitle}>Connecté</Text>
+              <Text style={styles.rowSub}>{auth.session?.user.email ?? 'Compte Aflaha'}</Text>
             </View>
-            {auth.available ? (
-              <Pressable onPress={() => auth.signOut().catch(() => undefined)} style={styles.linkBtn}>
-                <Text style={styles.link}>{auth.session ? 'Se déconnecter' : 'Se connecter'}</Text>
-              </Pressable>
-            ) : null}
+            <Pressable onPress={() => auth.signOut().catch(() => undefined)} style={styles.linkBtn}>
+              <Text style={styles.link}>Se déconnecter</Text>
+            </Pressable>
           </View>
           {auth.session && apiAvailable ? (
             <View style={styles.row}>
@@ -312,6 +377,7 @@ export default function Reglages() {
             const next = { ...settings.plannedTimes };
             if (hhmm) next[editingWindow.id] = hhmm;
             else delete next[editingWindow.id];
+            track('Planned Time Saved', { prayer: editingWindow.id, custom: !!hhmm });
             updateSettings({ plannedTimes: next });
             setEditing(null);
           }}
@@ -353,25 +419,25 @@ function Choices({ values, selected, onSelect }: { values: number[]; selected: n
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   h1: { fontFamily: fonts.title, fontSize: 28, color: colors.text, paddingHorizontal: 16 },
-  h2: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, textTransform: 'uppercase', marginTop: 20, marginBottom: 6, paddingHorizontal: 20 },
+  h2: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, textTransform: 'uppercase', marginTop: 20, marginBottom: 6, paddingHorizontal: 20 },
   card: { backgroundColor: colors.background, borderRadius: 16, marginHorizontal: 16, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 13 },
   rowBorder: { borderTopWidth: 1, borderColor: colors.border },
-  rowTitle: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
-  rowSub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
+  rowTitle: { fontFamily: fonts.body, fontSize: 17, color: colors.text },
+  rowSub: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 2 },
   time: { fontFamily: fonts.title, fontSize: 18, color: colors.greenDark, fontVariant: ['tabular-nums'] },
-  tag: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, backgroundColor: colors.chip, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
-  explain: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, paddingHorizontal: 20, marginTop: 8 },
+  tag: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, backgroundColor: colors.chip, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
+  explain: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, paddingHorizontal: 20, marginTop: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: colors.chip },
   chipOn: { backgroundColor: colors.green },
-  chipText: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  chipText: { fontFamily: fonts.body, fontSize: 15, color: colors.text },
   chipTextOn: { color: '#fff' },
   linkBtn: { paddingVertical: 6, paddingLeft: 8 },
-  link: { fontFamily: fonts.body, fontSize: 15, color: colors.greenDark },
+  link: { fontFamily: fonts.body, fontSize: 16, color: colors.greenDark },
   segment: { flex: 1, flexDirection: 'row', backgroundColor: colors.chip, borderRadius: 12, padding: 3 },
   segmentItem: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center' },
   segmentActive: { backgroundColor: colors.background },
-  segmentText: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  segmentText: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   segmentTextActive: { color: colors.text },
 });

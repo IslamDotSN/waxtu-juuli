@@ -1,8 +1,8 @@
 import { addDays, dayKey, fromDayKey } from './dates';
 import { PRAYER_IDS, PrayerId } from './prayers';
 
-/** Ce que la personne a indiqué pour une prière. */
-export type PrayerStatus = 'on_time' | 'late' | 'missed';
+/** Ce que la personne a indiqué pour une prière. `excused` : dispense, proposée seulement aux femmes. */
+export type PrayerStatus = 'on_time' | 'late' | 'missed' | 'excused';
 
 export type DayLog = Partial<Record<PrayerId, PrayerStatus>>;
 
@@ -18,16 +18,19 @@ export const GOALS = [3, 5, 7, 15, 30, 45, 90, 180, 365];
  */
 export const LATE_LIMIT_PER_DAY = 2;
 
-export type DayResult = 'pending' | 'ok' | 'broken';
+export type DayResult = 'pending' | 'ok' | 'excused' | 'broken';
 
 /**
  * Série 5/5 : les 5 prières faites (à l'heure ou en retard).
  * `isPast` vaut vrai si la journée est terminée : une prière non renseignée compte alors comme manquée.
+ * Une dispense n'est pas un échec : journée entièrement renseignée, sans prière manquée, avec au moins
+ * une dispense → la série est en pause (`excused`).
  */
 export function completeDayResult(day: DayLog | undefined, isPast: boolean): DayResult {
   const statuses = PRAYER_IDS.map((id) => day?.[id]);
   if (statuses.some((s) => s === 'missed')) return 'broken';
   if (statuses.every((s) => s === 'on_time' || s === 'late')) return 'ok';
+  if (statuses.every((s) => s !== undefined) && statuses.some((s) => s === 'excused')) return 'excused';
   return isPast ? 'broken' : 'pending';
 }
 
@@ -37,6 +40,18 @@ export function regularDayResult(day: DayLog | undefined, isPast: boolean): DayR
   const late = statuses.filter((s) => s === 'late').length;
   if (late >= LATE_LIMIT_PER_DAY) return 'broken';
   return completeDayResult(day, isPast);
+}
+
+/**
+ * Jour des Trésors : les 5 prières à l'heure. Un retard ou un oubli casse le cycle.
+ * Une dispense met le jour en pause, sans le compter ni le casser.
+ */
+export function treasureDayResult(day: DayLog | undefined, isPast: boolean): DayResult {
+  const statuses = PRAYER_IDS.map((id) => day?.[id]);
+  if (statuses.some((s) => s === 'missed' || s === 'late')) return 'broken';
+  if (statuses.every((s) => s === 'on_time')) return 'ok';
+  if (statuses.every((s) => s !== undefined) && statuses.some((s) => s === 'excused')) return 'excused';
+  return isPast ? 'broken' : 'pending';
 }
 
 /**
@@ -57,7 +72,12 @@ export function currentStreak(
   const firstKey = keys[0];
   let cursor = addDays(today, -1);
   while (firstKey && dayKey(cursor) >= firstKey) {
-    if (rule(log[dayKey(cursor)], true) !== 'ok') break;
+    const result = rule(log[dayKey(cursor)], true);
+    if (result === 'excused') {
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    if (result !== 'ok') break;
     streak += 1;
     cursor = addDays(cursor, -1);
   }

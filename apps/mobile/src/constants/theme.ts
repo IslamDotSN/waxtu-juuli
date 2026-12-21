@@ -8,6 +8,7 @@ export const colors = {
   nightMuted: '#b9d7c6',
   gold: '#f5b54a',
   page: '#f4f6f3',
+  cream: '#f3e6d4',
   chip: '#f1f3f0',
   greenSoft: '#e3f4ea',
   orange: '#e08a00',

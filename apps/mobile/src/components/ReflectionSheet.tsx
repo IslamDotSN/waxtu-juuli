@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { KHUSHU_REMINDERS, mosqueReminders, pickReminder } from '@/lib/content';
 import { fromDayKey } from '@/lib/dates';
 import {
@@ -67,6 +68,11 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
   const canSave = (askPlace && !!place) || (askKhushu && complete);
 
   const save = (unsure = false) => {
+    track('Reflection Saved', {
+      prayer,
+      place: askPlace && place ? place : null,
+      khushu: askKhushu ? (unsure ? 'unsure' : 'scored') : null,
+    });
     setReflection(day, prayer, {
       ...existing,
       ...(askPlace && place ? { place } : {}),
@@ -157,7 +163,13 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
         style={[styles.primary, !canSave && { opacity: 0.4 }]}>
         <Text style={styles.primaryText}>Enregistrer</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={onClose} style={styles.secondary}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          track('Reflection Skipped', { prayer });
+          onClose();
+        }}
+        style={styles.secondary}>
         <Text style={styles.secondaryText}>Passer</Text>
       </Pressable>
     </Sheet>
@@ -245,9 +257,9 @@ function Done({ day, prayer, name, score, place, onClose, onOpenChallenge }: Don
 
 const styles = StyleSheet.create({
   block: { marginTop: 16, gap: 10 },
-  label: { fontFamily: fonts.body, fontSize: 15, color: colors.text },
+  label: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  legend: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  legend: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
   places: { flexDirection: 'row', gap: 8 },
   place: {
     flex: 1,
@@ -260,10 +272,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   placeOn: { backgroundColor: colors.night, borderColor: colors.night },
-  placeText: { fontFamily: fonts.body, fontSize: 14, color: colors.text, textAlign: 'center' },
+  placeText: { fontFamily: fonts.body, fontSize: 15, color: colors.text, textAlign: 'center' },
   placeTextOn: { color: '#fff' },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  phase: { width: 60, fontFamily: fonts.body, fontSize: 15, color: colors.text },
+  phase: { width: 68, fontFamily: fonts.body, fontSize: 16, color: colors.text },
   dots: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   dot: {
     width: 44,
@@ -276,9 +288,9 @@ const styles = StyleSheet.create({
   },
   dotBelow: { backgroundColor: colors.greenSoft, borderColor: colors.greenSoft },
   dotOn: { backgroundColor: colors.greenDark, borderColor: colors.greenDark },
-  dotText: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  dotText: { fontFamily: fonts.body, fontSize: 16, color: colors.muted },
   unsure: { alignSelf: 'flex-start', paddingVertical: 6 },
-  unsureText: { fontFamily: fonts.body, fontSize: 14, color: colors.greenDark },
+  unsureText: { fontFamily: fonts.body, fontSize: 15, color: colors.greenDark },
   primary: {
     flexDirection: 'row',
     gap: 6,
@@ -289,18 +301,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 18,
   },
-  primaryText: { fontFamily: fonts.body, fontSize: 17, color: '#fff' },
+  primaryText: { fontFamily: fonts.body, fontSize: 18, color: '#fff' },
   secondary: { alignItems: 'center', paddingVertical: 12 },
-  secondaryText: { fontFamily: fonts.body, fontSize: 16, color: colors.muted },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
+  secondaryText: { fontFamily: fonts.body, fontSize: 17, color: colors.muted },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text },
   card: { backgroundColor: colors.page, borderRadius: 16, padding: 14, marginTop: 14, gap: 10 },
   compare: { flexDirection: 'row' },
   compareCol: { flex: 1, alignItems: 'center' },
   compareValue: { fontFamily: fonts.title, fontSize: 30, color: colors.greenDark },
-  compareLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.text },
-  compareAvg: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-  link: { fontFamily: fonts.body, fontSize: 15, color: colors.greenDark },
+  compareLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  compareAvg: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  link: { fontFamily: fonts.body, fontSize: 16, color: colors.greenDark },
   quote: { backgroundColor: colors.night, borderRadius: 16, padding: 16, marginTop: 14, gap: 8 },
-  quoteText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: '#fff' },
-  quoteSource: { fontFamily: fonts.body, fontSize: 13, color: colors.nightMuted },
+  quoteText: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: '#fff' },
+  quoteSource: { fontFamily: fonts.body, fontSize: 14, color: colors.nightMuted },
 });

@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { CHALLENGES } from '@/lib/content';
 import { addDays, fromDayKey } from '@/lib/dates';
 import {
@@ -45,7 +46,10 @@ export default function KhushuView({ header }: { header: ReactNode }) {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => updateSettings({ khushu: { ...settings.khushu, enabled: true } })}
+            onPress={() => {
+              track('Khushu Tracking Enabled', { source: 'regularite' });
+              updateSettings({ khushu: { ...settings.khushu, enabled: true } });
+            }}
             style={styles.primary}>
             <Text style={styles.primaryText}>Activer pour Fadjr et Guéwé</Text>
           </Pressable>
@@ -196,27 +200,27 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.background, borderRadius: 18, padding: 16, marginHorizontal: 16, marginTop: 12 },
   row: { flexDirection: 'row', gap: 12 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  h2: { fontFamily: fonts.body, fontSize: 17, color: colors.text },
+  h2: { fontFamily: fonts.body, fontSize: 18, color: colors.text },
   big: { fontFamily: fonts.title, fontSize: 34, color: colors.text },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text, marginTop: 8 },
-  small: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-  label: { fontFamily: fonts.body, fontSize: 13, color: colors.greenDark },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 8 },
+  small: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  label: { fontFamily: fonts.body, fontSize: 14, color: colors.greenDark },
   phases: { flexDirection: 'row', marginTop: 12 },
   phaseCol: { flex: 1, alignItems: 'center', gap: 2 },
   barBox: { width: 36, height: 90, borderRadius: 8, backgroundColor: colors.chip, justifyContent: 'flex-end', overflow: 'hidden' },
   bar: { width: '100%', backgroundColor: colors.greenDark },
   phaseValue: { fontFamily: fonts.title, fontSize: 20, color: colors.text, marginTop: 6 },
-  phaseLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.text },
+  phaseLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
   prayerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  prayerName: { width: 78, fontFamily: fonts.body, fontSize: 15, color: colors.text },
+  prayerName: { width: 88, fontFamily: fonts.body, fontSize: 16, color: colors.text },
   track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.chip, overflow: 'hidden' },
   fill: { height: 10, borderRadius: 5, backgroundColor: colors.greenDark },
-  prayerValue: { width: 30, textAlign: 'right', fontFamily: fonts.body, fontSize: 14, color: colors.text },
-  challenge: { fontFamily: fonts.body, fontSize: 18, color: colors.text, marginTop: 6 },
+  prayerValue: { width: 30, textAlign: 'right', fontFamily: fonts.body, fontSize: 15, color: colors.text },
+  challenge: { fontFamily: fonts.body, fontSize: 19, color: colors.text, marginTop: 6 },
   days: { flexDirection: 'row', gap: 6, marginVertical: 10 },
   day: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.chip },
   dayOn: { backgroundColor: colors.greenDark },
   primary: { backgroundColor: colors.greenDark, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 14, marginBottom: 8 },
-  primaryText: { fontFamily: fonts.body, fontSize: 16, color: '#fff' },
-  note: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center', padding: 16 },
+  primaryText: { fontFamily: fonts.body, fontSize: 17, color: '#fff' },
+  note: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', padding: 16 },
 });

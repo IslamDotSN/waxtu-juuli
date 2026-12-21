@@ -13,6 +13,8 @@ type Props = {
   range: string;
   /** La plage est encore ouverte : on ne peut alors que dire qu'on a prié. */
   isOpen: boolean;
+  /** Propose « Dispensée » : seulement pour une femme. */
+  canExcuse?: boolean;
   status: PrayerStatus | undefined;
   onSelect: (status: PrayerStatus | null) => void;
   onClose: () => void;
@@ -24,9 +26,20 @@ const OPTIONS: { status: PrayerStatus; label: string; hint: string; icon: keyof 
   { status: 'missed', label: 'Pas priée', hint: 'Remet la série à zéro', icon: 'close', color: colors.red, soft: colors.redSoft },
 ];
 
+const EXCUSED: (typeof OPTIONS)[number] = {
+  status: 'excused',
+  label: 'Dispensée',
+  hint: 'Cette prière n’était pas obligatoire. La série est en pause.',
+  icon: 'remove',
+  color: colors.muted,
+  soft: colors.chip,
+};
+
 /** Dire si on a prié : c'est la seule chose que fait un appui sur une prière de l'accueil. */
-export default function MarkSheet({ visible, name, range, isOpen, status, onSelect, onClose }: Props) {
-  const options = isOpen ? OPTIONS.slice(0, 1) : OPTIONS;
+export default function MarkSheet({ visible, name, range, isOpen, canExcuse, status, onSelect, onClose }: Props) {
+  const closed = canExcuse ? [...OPTIONS, EXCUSED] : OPTIONS;
+  const open = canExcuse ? [OPTIONS[0], EXCUSED] : OPTIONS.slice(0, 1);
+  const options = isOpen ? open : closed;
   return (
     <Sheet visible={visible} title={`As-tu prié ${name} ?`} subtitle={`Plage : ${range}`} onClose={onClose}>
       <View style={styles.list}>
@@ -72,9 +85,9 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: fonts.body, fontSize: 17, color: colors.text },
-  hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
+  label: { fontFamily: fonts.body, fontSize: 18, color: colors.text },
+  hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 2 },
   clear: { alignSelf: 'center', padding: 12, marginTop: 4 },
-  clearText: { fontFamily: fonts.body, fontSize: 15, color: colors.greenDark },
-  note: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 4 },
+  clearText: { fontFamily: fonts.body, fontSize: 16, color: colors.greenDark },
+  note: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 4 },
 });

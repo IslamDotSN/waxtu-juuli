@@ -3,6 +3,7 @@ import { ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { mosqueReminders, pickReminder } from '@/lib/content';
 import { dayKey } from '@/lib/dates';
 import {
@@ -50,7 +51,13 @@ export default function MosqueView({ header }: { header: ReactNode }) {
               ? 'Facultatif. Ta prière à la maison est pleinement valable. Si tu le souhaites, fixe-toi un objectif de prières en groupe, à la maison ou à la mosquée.'
               : 'Fixe-toi un petit objectif par semaine, puis monte par paliers. On te prévient quand il est temps de partir.'}
           </Text>
-          <Pressable accessibilityRole="button" onPress={() => setEditing(true)} style={styles.primary}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              track('Mosque Settings Opened', { source: 'regularite' });
+              setEditing(true);
+            }}
+            style={styles.primary}>
             <Text style={styles.primaryText}>Commencer</Text>
           </Pressable>
         </View>
@@ -131,7 +138,10 @@ export default function MosqueView({ header }: { header: ReactNode }) {
           {canLevelUp ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => updateSettings({ mosque: { ...mosque, weeklyGoal: next! } })}
+              onPress={() => {
+                track('Mosque Goal Raised', { weekly_goal: next! });
+                updateSettings({ mosque: { ...mosque, weeklyGoal: next! } });
+              }}
               style={styles.levelUp}>
               <Text style={styles.primaryText}>Passer à {next} par semaine</Text>
             </Pressable>
@@ -183,14 +193,14 @@ function Legend({ style, label }: { style: object; label: string }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   card: { backgroundColor: colors.background, borderRadius: 18, padding: 16, marginHorizontal: 16, marginTop: 12 },
-  h2: { fontFamily: fonts.body, fontSize: 17, color: colors.text },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
-  small: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  h2: { fontFamily: fonts.body, fontSize: 18, color: colors.text },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text },
+  small: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
   hero: { backgroundColor: colors.night, gap: 8 },
-  heroLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.nightMuted },
+  heroLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.nightMuted },
   heroRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   heroValue: { fontFamily: fonts.title, fontSize: 40, color: '#fff' },
-  heroText: { fontFamily: fonts.body, fontSize: 16, color: '#fff' },
+  heroText: { fontFamily: fonts.body, fontSize: 17, color: '#fff' },
   heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,.18)' },
   heroFill: { height: 8, borderRadius: 4, backgroundColor: colors.gold },
   week: { flexDirection: 'row', marginTop: 12 },
@@ -209,5 +219,5 @@ const styles = StyleSheet.create({
   tileValue: { fontFamily: fonts.title, fontSize: 28, color: colors.text, marginTop: 4 },
   mosqueRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   primary: { backgroundColor: colors.greenDark, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 14 },
-  primaryText: { fontFamily: fonts.body, fontSize: 16, color: '#fff' },
+  primaryText: { fontFamily: fonts.body, fontSize: 17, color: '#fff' },
 });

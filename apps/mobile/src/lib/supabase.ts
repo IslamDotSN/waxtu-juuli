@@ -5,8 +5,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 /**
  * Client Supabase. Les deux valeurs viennent de Project Settings > API dans Supabase,
- * à mettre dans un fichier `.env` (voir `.env.example`). Sans elles, la connexion est désactivée
- * et l'app marche comme avant, sans compte.
+ * à mettre dans un fichier `.env` (voir `.env.example`). Sans elles, la connexion est impossible.
  */
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;

@@ -1,8 +1,11 @@
 /**
  * Plan des rappels : logique pure, sans Expo, pour pouvoir la tester.
- * Trois rappels possibles par prière :
- * - `avant` : quelques minutes avant l'entrée de la prière ;
+ * Rappels possibles par prière :
+ * - `avant` : quelques minutes avant l'entrée de la plage ;
+ * - `entree` : à l'entrée, au début de la plage ;
+ * - `avant_heure` : 5 ou 10 minutes avant l'heure choisie ou proposée ;
  * - `heure` : à l'heure prévue par la personne (par défaut, l'heure proposée dans la plage) ;
+ * - `durant` : au milieu de la plage ;
  * - `dernier_appel` : peu avant la fin de la plage, seulement si la prière n'est pas encore cochée.
  */
 import { departureTime, Gender, MosqueSettings } from './habits';
@@ -12,13 +15,19 @@ import { DayLog } from './streaks';
 import type { PrayerId } from './prayers';
 
 /** `depart` : il est temps de partir pour prier à la mosquée. */
-export type ReminderKind = 'avant' | 'heure' | 'dernier_appel' | 'depart';
+export type ReminderKind = 'avant' | 'entree' | 'avant_heure' | 'heure' | 'durant' | 'dernier_appel' | 'depart';
 
 export type ReminderSettings = {
   /** Minutes avant l'entrée. 0 ou null : pas de rappel « avant ». */
   beforeMinutes: number | null;
+  /** Rappel à l'entrée, au début de la plage. */
+  atEntry: boolean;
+  /** Minutes avant l'heure choisie ou proposée. 0 ou null : pas de rappel. */
+  beforePlannedMinutes: number | null;
   /** Rappel à l'heure prévue pour la prière. */
   atPlanned: boolean;
+  /** Rappel au milieu de la plage. */
+  during: boolean;
   /** Minutes avant la fin de la plage. 0 ou null : pas de dernier appel. */
   lastCallMinutes: number | null;
   /** Prières sans aucun rappel. */
@@ -27,7 +36,10 @@ export type ReminderSettings = {
 
 export const DEFAULT_REMINDERS: ReminderSettings = {
   beforeMinutes: 10,
+  atEntry: true,
+  beforePlannedMinutes: 10,
   atPlanned: true,
+  during: true,
   lastCallMinutes: 20,
   muted: [],
 };
@@ -48,8 +60,29 @@ export type Reminder = {
 /** iOS garde au plus 64 notifications locales en attente ; on garde une marge. */
 export const IOS_PENDING_LIMIT = 60;
 
+/** Si deux rappels tombent au même moment, on garde le plus précis. */
+const KIND_PRIORITY: Record<ReminderKind, number> = {
+  heure: 6,
+  entree: 5,
+  avant_heure: 4,
+  durant: 3,
+  dernier_appel: 2,
+  avant: 1,
+  depart: 0,
+};
+
 export function reminderId(day: string, prayer: PrayerId, kind: ReminderKind): string {
   return `${day}:${prayer}:${kind}`;
+}
+
+const DURING_WINDOW: ReminderKind[] = ['entree', 'avant_heure', 'heure', 'durant', 'depart', 'dernier_appel'];
+
+/** Un rappel de plage n'a plus lieu d'être dès que la prière est cochée. */
+export function reminderStillNeeded(id: string, log: { [day: string]: DayLog | undefined }): boolean {
+  const [day, prayer, kind] = id.split(':');
+  if (!day || !prayer || !kind) return true;
+  if (!DURING_WINDOW.includes(kind as ReminderKind)) return true;
+  return !log[day]?.[prayer as PrayerId];
 }
 
 /** Rappels d'une journée, après `now`. */
@@ -68,18 +101,35 @@ export function planDay(
   for (const w of intervals) {
     if (settings.muted.includes(w.id)) continue;
     const length = w.end.getTime() - w.start.getTime();
+    const done = !!log?.[w.id];
     if (settings.beforeMinutes) add(w.id, 'avant', new Date(w.start.getTime() - settings.beforeMinutes * 60_000));
-    if (settings.atPlanned) {
-      const p = plannedTime(w, planned);
-      // Pas besoin de rappeler une prière déjà cochée.
-      if (!log?.[w.id]) add(w.id, 'heure', p.at, !p.proposed);
+    if (settings.atEntry && !done) add(w.id, 'entree', w.start);
+    const p = plannedTime(w, planned);
+    if (settings.beforePlannedMinutes && !done) {
+      add(w.id, 'avant_heure', new Date(p.at.getTime() - settings.beforePlannedMinutes * 60_000));
+    }
+    // Pas besoin de rappeler une prière déjà cochée.
+    if (settings.atPlanned && !done) add(w.id, 'heure', p.at, !p.proposed);
+    if (settings.during && !done && length > 0) {
+      add(w.id, 'durant', new Date(w.start.getTime() + Math.floor(length / 2)));
     }
     // Dernier appel : pas si la prière est déjà cochée, ni si la plage est plus courte que le délai.
-    if (settings.lastCallMinutes && !log?.[w.id] && length > settings.lastCallMinutes * 60_000) {
+    if (settings.lastCallMinutes && !done && length > settings.lastCallMinutes * 60_000) {
       add(w.id, 'dernier_appel', new Date(w.end.getTime() - settings.lastCallMinutes * 60_000));
     }
   }
-  return out;
+  return dropSameMoment(out);
+}
+
+/** Garde un seul rappel par prière et par instant. */
+function dropSameMoment(reminders: Reminder[]): Reminder[] {
+  const best = new Map<string, Reminder>();
+  for (const r of reminders) {
+    const key = `${r.prayer}:${r.at.getTime()}`;
+    const current = best.get(key);
+    if (!current || KIND_PRIORITY[r.kind] > KIND_PRIORITY[current.kind]) best.set(key, r);
+  }
+  return [...best.values()].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 /** Garde les rappels les plus proches dans la limite iOS. */

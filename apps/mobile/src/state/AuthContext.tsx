@@ -5,9 +5,9 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { track } from '@/lib/analytics';
+import { authProviderEnabled } from '@/lib/featureFlags';
 import { supabase } from '@/lib/supabase';
-
-import { loadJSON, saveJSON } from './storage';
 
 export type Provider = 'apple' | 'google' | 'facebook';
 
@@ -15,13 +15,10 @@ type AuthContextValue = {
   /** Vrai une fois la session lue au démarrage. */
   ready: boolean;
   session: Session | null;
-  /** La personne a choisi de continuer sans compte. */
-  skipped: boolean;
   /** La connexion est-elle configurée (clés Supabase présentes) ? */
   available: boolean;
   appleAvailable: boolean;
   signIn: (provider: Provider) => Promise<void>;
-  skip: () => void;
   signOut: () => Promise<void>;
 };
 
@@ -34,13 +31,25 @@ WebBrowser.maybeCompleteAuthSession();
 async function signInWithBrowser(provider: 'google' | 'facebook') {
   if (!supabase) throw new Error('Connexion non configurée');
   const redirectTo = Linking.createURL('auth/callback');
+  // Sur le web, Supabase redirige l'onglet vers /auth/callback : la route échange alors le code.
+  if (Platform.OS === 'web') {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo },
+    });
+    if (error) throw error;
+    return;
+  }
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error) throw error;
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-  if (result.type !== 'success') return;
+  if (result.type !== 'success') {
+    track('Sign In Cancelled', { provider });
+    return;
+  }
   const { queryParams } = Linking.parse(result.url);
   const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
   if (!code) throw new Error(String(queryParams?.error_description ?? 'Connexion annulée'));
@@ -65,19 +74,15 @@ async function signInWithApple() {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
-  const [skipped, setSkipped] = useState(false);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      const [wasSkipped, apple] = await Promise.all([
-        loadJSON<boolean>('authSkipped', false),
-        Platform.OS === 'ios' ? AppleAuthentication.isAvailableAsync().catch(() => false) : Promise.resolve(false),
-      ]);
+      const apple =
+        Platform.OS === 'ios' ? await AppleAuthentication.isAvailableAsync().catch(() => false) : false;
       const current = supabase ? (await supabase.auth.getSession()).data.session : null;
       if (!active) return;
-      setSkipped(wasSkipped);
       setAppleAvailable(apple);
       setSession(current);
       setReady(true);
@@ -99,24 +104,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (provider: Provider) => {
+    if (!authProviderEnabled(provider)) throw new Error('Connexion désactivée');
     if (provider === 'apple') await signInWithApple();
     else await signInWithBrowser(provider);
   }, []);
 
-  const skip = useCallback(() => {
-    setSkipped(true);
-    saveJSON('authSkipped', true).catch(() => undefined);
-  }, []);
-
   const signOut = useCallback(async () => {
     await supabase?.auth.signOut();
-    setSkipped(false);
-    await saveJSON('authSkipped', false);
   }, []);
 
   const value = useMemo(
-    () => ({ ready, session, skipped, available: !!supabase, appleAvailable, signIn, skip, signOut }),
-    [ready, session, skipped, appleAvailable, signIn, skip, signOut],
+    () => ({ ready, session, available: !!supabase, appleAvailable, signIn, signOut }),
+    [ready, session, appleAvailable, signIn, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

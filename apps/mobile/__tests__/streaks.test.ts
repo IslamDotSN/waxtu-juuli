@@ -10,6 +10,8 @@ const allOnTime: DayLog = { fadjr: 'on_time', tisbar: 'on_time', takussan: 'on_t
 const oneLate: DayLog = { ...allOnTime, takussan: 'late' };
 const twoLate: DayLog = { ...allOnTime, takussan: 'late', guewe: 'late' };
 const oneMissed: DayLog = { ...allOnTime, fadjr: 'missed' };
+const allExcused: DayLog = { fadjr: 'excused', tisbar: 'excused', takussan: 'excused', timis: 'excused', guewe: 'excused' };
+const mixedExcused: DayLog = { fadjr: 'on_time', tisbar: 'on_time', takussan: 'excused', timis: 'excused', guewe: 'excused' };
 
 function logOf(days: Record<number, DayLog>): PrayerLog {
   return Object.fromEntries(Object.entries(days).map(([o, d]) => [key(Number(o)), d]));
@@ -52,6 +54,19 @@ describe('computeStreaks', () => {
     const log = logOf({ [-3]: allOnTime, [-2]: twoLate, [-1]: allOnTime, 0: allOnTime });
     expect(computeStreaks(log, TODAY)).toEqual({ complete: 4, regular: 2 });
   });
+
+  it('une dispense met la série en pause sans la casser', () => {
+    expect(computeStreaks(logOf({ [-2]: allOnTime, [-1]: allExcused, 0: allOnTime }), TODAY)).toEqual({
+      complete: 2,
+      regular: 2,
+    });
+    expect(computeStreaks(logOf({ [-2]: allOnTime, [-1]: mixedExcused, 0: allOnTime }), TODAY)).toEqual({
+      complete: 2,
+      regular: 2,
+    });
+    expect(computeStreaks(logOf({ [-1]: allOnTime, 0: allExcused }), TODAY)).toEqual({ complete: 1, regular: 1 });
+    expect(computeStreaks(logOf({ [-1]: allExcused, 0: oneMissed }), TODAY)).toEqual({ complete: 0, regular: 0 });
+  });
 });
 
 describe('goalProgress', () => {
@@ -74,5 +89,10 @@ describe('computeBestStreaks', () => {
   it('compte un jour oublié comme raté', () => {
     const log = logOf({ [-4]: allOnTime, [-2]: allOnTime, [-1]: oneLate });
     expect(computeBestStreaks(log, TODAY)).toEqual({ complete: 2, regular: 2 });
+  });
+
+  it('une dispense n’allonge pas la meilleure série et ne la remet pas à zéro', () => {
+    const log = logOf({ [-3]: allOnTime, [-2]: allExcused, [-1]: allOnTime, 0: allOnTime });
+    expect(computeBestStreaks(log, TODAY)).toEqual({ complete: 3, regular: 3 });
   });
 });

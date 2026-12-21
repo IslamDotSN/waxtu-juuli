@@ -12,14 +12,15 @@ import {
   ReflectionLog,
 } from '@/lib/habits';
 import { PlannedTimes } from '@/lib/plannedTimes';
-import { DAKAR, LatLng, NameMode, PrayerId } from '@/lib/prayers';
+import { DAKAR, LatLng, NameMode, PRAYER_IDS, PrayerId, prayerDay } from '@/lib/prayers';
 import { DEFAULT_REMINDERS, ReminderSettings } from '@/lib/reminders';
-import { apiAvailable } from '@/lib/api';
+import { apiAvailable, setPrayerToday } from '@/lib/api';
+import { dayKey } from '@/lib/dates';
 import type { Op } from '@/lib/outbox';
 import { PrayerLog, PrayerStatus } from '@/lib/streaks';
 
 import { useAuth } from './AuthContext';
-import { cancelRemindersFor, schedulePrayerNotifications } from './notifications';
+import { cancelRemindersFor, schedulePrayerNotifications, setNotificationLog } from './notifications';
 import { loadJSON, saveJSON } from './storage';
 import { pull, push, ServerState } from './sync';
 
@@ -34,7 +35,7 @@ export type AppSettings = {
   names: NameMode;
   /** Dernier palier déjà fêté, pour ne pas montrer deux fois le même écran. */
   celebratedGoal: number;
-  /** Facultatif : sert seulement à adapter la partie mosquée. */
+  /** Homme ou femme : mosquée, et dispense de prière pour les femmes. */
   gender: Gender | null;
   khushu: KhushuSettings;
   mosque: MosqueSettings;
@@ -62,6 +63,7 @@ type PrayerContextValue = {
   settings: AppSettings;
   setReflection: (day: string, prayer: PrayerId, reflection: Reflection | null) => void;
   setStatus: (day: string, prayer: PrayerId, status: PrayerStatus | null) => void;
+  setDayStatus: (day: string, status: PrayerStatus | null) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   refreshLocation: () => Promise<boolean>;
 };
@@ -202,12 +204,17 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, userId]);
 
-  // Les rappels sont reprogrammés quand la position ou les réglages changent, et au retour dans l'app.
-  // On lit le journal du moment sans relancer la programmation à chaque coche.
+  // Les rappels sont reprogrammés quand la position, les réglages ou le journal changent, et au retour dans l'app.
   const logRef = useRef(log);
   useEffect(() => {
     logRef.current = log;
+    setNotificationLog(log);
   }, [log]);
+  useEffect(() => {
+    if (!ready) return;
+    setPrayerToday(dayKey(prayerDay(place, new Date())));
+  }, [ready, place, log]);
+
   useEffect(() => {
     if (!ready || !settings.onboarded) return;
     const reschedule = () =>
@@ -218,20 +225,39 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       if (s === 'active') reschedule();
     });
     return () => sub.remove();
-  }, [ready, place, settings]);
+  }, [ready, place, settings, log]);
 
   const setStatus = useCallback((day: string, prayer: PrayerId, status: PrayerStatus | null) => {
-    setLog((prev) => {
-      const dayLog = { ...prev[day] };
-      if (status) dayLog[prayer] = status;
-      else delete dayLog[prayer];
-      const next = { ...prev, [day]: dayLog };
-      saveJSON('log', next).catch(() => undefined);
-      return next;
-    });
+    const dayLog = { ...logRef.current[day] };
+    if (status) dayLog[prayer] = status;
+    else delete dayLog[prayer];
+    const next = { ...logRef.current, [day]: dayLog };
+    logRef.current = next;
+    setNotificationLog(next);
+    setLog(next);
+    saveJSON('log', next).catch(() => undefined);
     send(status ? { method: 'PUT', path: logPath(day, prayer), body: { status } } : { method: 'DELETE', path: logPath(day, prayer) });
     if (status) cancelRemindersFor(day, prayer).catch(() => undefined);
-  }, [send]);
+    schedulePrayerNotifications(place, next, settings).catch(() => undefined);
+  }, [send, place, settings]);
+
+  const setDayStatus = useCallback((day: string, status: PrayerStatus | null) => {
+    const dayLog = { ...logRef.current[day] };
+    for (const prayer of PRAYER_IDS) {
+      if (status) dayLog[prayer] = status;
+      else delete dayLog[prayer];
+    }
+    const next = { ...logRef.current, [day]: dayLog };
+    logRef.current = next;
+    setNotificationLog(next);
+    setLog(next);
+    saveJSON('log', next).catch(() => undefined);
+    for (const prayer of PRAYER_IDS) {
+      send(status ? { method: 'PUT', path: logPath(day, prayer), body: { status } } : { method: 'DELETE', path: logPath(day, prayer) });
+      if (status) cancelRemindersFor(day, prayer).catch(() => undefined);
+    }
+    schedulePrayerNotifications(place, next, settings).catch(() => undefined);
+  }, [send, place, settings]);
 
   const setReflection = useCallback((day: string, prayer: PrayerId, reflection: Reflection | null) => {
     setReflections((prev) => {
@@ -261,8 +287,8 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ ready, place, log, reflections, settings, setStatus, setReflection, updateSettings, refreshLocation }),
-    [ready, place, log, reflections, settings, setStatus, setReflection, updateSettings, refreshLocation],
+    () => ({ ready, place, log, reflections, settings, setStatus, setDayStatus, setReflection, updateSettings, refreshLocation }),
+    [ready, place, log, reflections, settings, setStatus, setDayStatus, setReflection, updateSettings, refreshLocation],
   );
 
   return <PrayerContext.Provider value={value}>{children}</PrayerContext.Provider>;

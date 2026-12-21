@@ -26,6 +26,13 @@ async function accessToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
+/** Jour de prière du téléphone, envoyé à l'API pour évaluer les cycles des Trésors. */
+let prayerToday = '';
+
+export function setPrayerToday(day: string): void {
+  prayerToday = day;
+}
+
 /**
  * Appel authentifié à l'API. Lève ApiError avec le statut HTTP, ou 0 sans réseau.
  * Renvoie null pour une réponse sans contenu.
@@ -43,6 +50,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
+        ...(prayerToday ? { 'X-Aflaha-Today': prayerToday } : {}),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -54,6 +62,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
     clearTimeout(timer);
   }
   if (!res.ok) throw new ApiError(res.status, `${method} ${path} : ${res.status}`);
-  if (res.status === 204) return null;
-  return (await res.json()) as T;
+  // 204, ou 200 sans corps (certaines écritures Spring) : `json()` planterait sur une chaîne vide.
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
 }

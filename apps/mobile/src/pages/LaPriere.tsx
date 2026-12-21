@@ -6,13 +6,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ChallengeSheet from '@/components/ChallengeSheet';
 import MarkSheet from '@/components/MarkSheet';
 import ReflectionSheet from '@/components/ReflectionSheet';
+import TreasureCard from '@/components/TreasureCard';
 import { colors, fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { addDays, dayKey, formatCountdown, formatTime } from '@/lib/dates';
 import { plannedTime } from '@/lib/plannedTimes';
 import { getPrayerWindows, nextPrayer, PrayerId, prayerDay, prayerName, PrayerWindow, windowState } from '@/lib/prayers';
 import { computeStreaks, goalProgress, PrayerStatus } from '@/lib/streaks';
+import { useFeatureFlags } from '@/lib/featureFlags';
+import { useTreasureFeature } from '@/lib/useTreasureFeature';
 import { usePrayer } from '@/state/PrayerContext';
 import { useNow } from '@/state/useNow';
+import { useRouter } from 'expo-router';
 
 // On peut revenir jusqu'à une semaine en arrière pour corriger un oubli.
 const MAX_PAST_DAYS = 7;
@@ -21,12 +26,14 @@ const STATUS_TEXT: Record<PrayerStatus, string> = {
   on_time: 'Priée à l’heure',
   late: 'Priée en retard',
   missed: 'Pas priée',
+  excused: 'Dispensée',
 };
 
 const STATUS_COLOR: Record<PrayerStatus, string> = {
   on_time: colors.green,
   late: colors.orange,
   missed: colors.red,
+  excused: colors.muted,
 };
 
 const range = (w: PrayerWindow) => `${formatTime(w.start)} – ${formatTime(w.end)}`;
@@ -39,12 +46,16 @@ function dayTitle(offset: number, day: Date): string {
 
 export default function LaPriere() {
   const insets = useSafeAreaInsets();
-  const { place, log, settings, setStatus } = usePrayer();
+  const { place, log, settings, setStatus, setDayStatus } = usePrayer();
   const now = useNow();
   const [offset, setOffset] = useState(0);
   const [marking, setMarking] = useState<PrayerId | null>(null);
   const [reflecting, setReflecting] = useState<{ prayer: PrayerId; afterwards: boolean } | null>(null);
   const [choosingChallenge, setChoosingChallenge] = useState(false);
+  const router = useRouter();
+  const flags = useFeatureFlags();
+  const { collection: treasures } = useTreasureFeature();
+  const treasuresOn = flags.treasures;
 
   const today = prayerDay(place, now);
   const day = addDays(today, offset);
@@ -54,6 +65,7 @@ export default function LaPriere() {
   const windows = useMemo(() => getPrayerWindows(place, day), [place, dayStamp]); // eslint-disable-line react-hooks/exhaustive-deps
   const dayLog = log[key] ?? {};
   const names = settings.names;
+  const dayExcused = windows.every((w) => dayLog[w.id] === 'excused');
 
   const streak = computeStreaks(log, today).complete;
   const goal = goalProgress(streak);
@@ -61,10 +73,13 @@ export default function LaPriere() {
   const current = offset === 0 ? windows.find((w) => windowState(w, now) === 'open') : undefined;
   const next = nextPrayer(place, now);
   const markingWindow = windows.find((w) => w.id === marking);
-
   /** Coche la prière, puis propose le bilan si la personne suit son khushu ou la mosquée. */
+  const female = settings.gender === 'f';
+
   const mark = (id: PrayerId, s: PrayerStatus | null, afterwards: boolean, fromSheet: boolean) => {
     setStatus(key, id, s);
+    if (s) track('Prayer Logged', { prayer: id, status: s, source: fromSheet ? 'sheet' : 'quick', past_day: offset < 0 });
+    else track('Prayer Cleared', { prayer: id, past_day: offset < 0 });
     const wantsReflection =
       settings.mosque.enabled || (settings.khushu.enabled && settings.khushu.prayers.includes(id));
     if ((s !== 'on_time' && s !== 'late') || !wantsReflection) return;
@@ -103,6 +118,18 @@ export default function LaPriere() {
           </Text>
         </View>
 
+        {offset === 0 && treasuresOn ? (
+          <TreasureCard
+            validatedDays={treasures?.progress.validatedDays ?? 0}
+            cycleDays={treasures?.progress.cycleDays ?? 3}
+            unopened={treasures?.unopened.length ?? 0}
+            onOpenCollection={() => router.push('/tresors')}
+            onOpenGift={
+              treasures?.unopened[0] ? () => router.push(`/cadeau/${treasures.unopened[0].giftId}`) : undefined
+            }
+          />
+        ) : null}
+
         {offset === 0 ? (
           current ? (
             <CurrentCard
@@ -127,7 +154,10 @@ export default function LaPriere() {
           <Pressable
             accessibilityLabel="Jour précédent"
             disabled={offset <= -MAX_PAST_DAYS}
-            onPress={() => setOffset(offset - 1)}
+            onPress={() => {
+              track('Past Day Viewed', { offset: offset - 1 });
+              setOffset(offset - 1);
+            }}
             style={styles.navBtn}>
             <Ionicons name="chevron-back" size={22} color={offset <= -MAX_PAST_DAYS ? colors.border : colors.text} />
           </Pressable>
@@ -157,7 +187,10 @@ export default function LaPriere() {
                 disabled={state === 'upcoming'}
                 accessibilityRole="button"
                 accessibilityHint={state === 'upcoming' ? 'Pas encore entrée' : 'Dire si tu as prié'}
-                onPress={() => setMarking(w.id)}
+                onPress={() => {
+                  track('Prayer Sheet Opened', { prayer: w.id, past_day: offset < 0 });
+                  setMarking(w.id);
+                }}
                 style={[styles.row, i > 0 && styles.rowBorder, state === 'open' && styles.rowOpen]}>
                 <StatusCircle status={status} />
                 <View style={{ flex: 1 }}>
@@ -169,7 +202,28 @@ export default function LaPriere() {
             );
           })}
         </View>
-        <Text style={styles.hint}>Appuie sur une prière pour dire si tu l’as faite.</Text>
+        {female ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: dayExcused }}
+            onPress={() => {
+              if (dayExcused) {
+                setDayStatus(key, null);
+                track('Day Excuse Cleared', { past_day: offset < 0 });
+              } else {
+                setDayStatus(key, 'excused');
+                track('Day Excused', { past_day: offset < 0 });
+              }
+            }}
+            style={styles.excuseDay}>
+            <Text style={styles.excuseDayText}>{dayExcused ? 'Revenir à un jour normal' : 'Journée dispensée'}</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.hint}>
+          {dayExcused
+            ? 'Cette journée est dispensée. Tu peux la remettre en jour normal.'
+            : 'Appuie sur une prière pour dire si tu l’as faite.'}
+        </Text>
       </ScrollView>
 
       {markingWindow ? (
@@ -178,6 +232,7 @@ export default function LaPriere() {
           name={prayerName(markingWindow.id, names)}
           range={range(markingWindow)}
           isOpen={windowState(markingWindow, now) === 'open'}
+          canExcuse={female}
           status={dayLog[markingWindow.id]}
           onSelect={(s) => {
             setMarking(null);
@@ -207,7 +262,7 @@ export default function LaPriere() {
 
 function StatusCircle({ status }: { status: PrayerStatus | undefined }) {
   if (!status) return <View style={[styles.circle, styles.circleEmpty]} />;
-  const icon = status === 'missed' ? 'close' : status === 'late' ? 'time-outline' : 'checkmark';
+  const icon = status === 'missed' ? 'close' : status === 'late' ? 'time-outline' : status === 'excused' ? 'remove' : 'checkmark';
   return (
     <View style={[styles.circle, { backgroundColor: STATUS_COLOR[status] }]}>
       <Ionicons name={icon} size={18} color="#fff" />
@@ -238,7 +293,11 @@ function CurrentCard({ window: w, name, planned, status, now, onPrayed }: Curren
       </View>
       {status ? (
         <View style={styles.done}>
-          <Ionicons name="checkmark-circle" size={20} color={STATUS_COLOR[status]} />
+          <Ionicons
+            name={status === 'excused' ? 'remove-circle' : status === 'late' ? 'time' : 'checkmark-circle'}
+            size={20}
+            color={STATUS_COLOR[status]}
+          />
           <Text style={[styles.doneText, { color: STATUS_COLOR[status] }]}>{STATUS_TEXT[status]}</Text>
         </View>
       ) : (
@@ -253,19 +312,19 @@ function CurrentCard({ window: w, name, planned, status, now, onPrayed }: Curren
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   header: { backgroundColor: colors.night, paddingHorizontal: 20, paddingBottom: 56 },
-  date: { fontFamily: fonts.body, fontSize: 14, color: colors.nightMuted, textTransform: 'capitalize' },
+  date: { fontFamily: fonts.body, fontSize: 15, color: colors.nightMuted, textTransform: 'capitalize' },
   cityRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  city: { fontFamily: fonts.body, fontSize: 14, color: colors.nightMuted },
+  city: { fontFamily: fonts.body, fontSize: 15, color: colors.nightMuted },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 },
   streakValue: { fontFamily: fonts.title, fontSize: 30, color: '#fff' },
-  streakSub: { fontFamily: fonts.body, fontSize: 13, color: colors.nightMuted },
+  streakSub: { fontFamily: fonts.body, fontSize: 14, color: colors.nightMuted },
   goalTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.18)', marginTop: 14 },
   goalFill: { height: 6, borderRadius: 3, backgroundColor: colors.gold },
-  goalText: { fontFamily: fonts.body, fontSize: 13, color: colors.nightMuted, marginTop: 6 },
+  goalText: { fontFamily: fonts.body, fontSize: 14, color: colors.nightMuted, marginTop: 6 },
   card: {
     backgroundColor: colors.background,
     marginHorizontal: 16,
-    marginTop: -40,
+    marginTop: 12,
     borderRadius: 18,
     padding: 18,
     shadowColor: '#000',
@@ -274,16 +333,16 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
-  cardLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  cardLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
   cardName: { fontFamily: fonts.title, fontSize: 32, color: colors.text, marginTop: 2 },
-  cardSub: { fontFamily: fonts.body, fontSize: 14, color: colors.greenDark },
-  remaining: { fontFamily: fonts.body, fontSize: 16, color: colors.text, marginTop: 10, fontVariant: ['tabular-nums'] },
+  cardSub: { fontFamily: fonts.body, fontSize: 15, color: colors.greenDark },
+  remaining: { fontFamily: fonts.body, fontSize: 17, color: colors.text, marginTop: 10, fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.chip, marginTop: 8 },
   trackFill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
   prayBtn: { backgroundColor: colors.greenDark, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 14 },
-  prayText: { fontFamily: fonts.body, fontSize: 17, color: '#fff' },
+  prayText: { fontFamily: fonts.body, fontSize: 18, color: '#fff' },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
-  doneText: { fontFamily: fonts.body, fontSize: 16 },
+  doneText: { fontFamily: fonts.body, fontSize: 17 },
   dayNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 8, marginTop: 16 },
   navBtn: { padding: 10 },
   dayTitle: { fontFamily: fonts.title, fontSize: 18, color: colors.text, textTransform: 'capitalize' },
@@ -291,10 +350,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   rowBorder: { borderTopWidth: 1, borderColor: colors.border },
   rowOpen: { backgroundColor: colors.greenSoft },
-  rowName: { fontFamily: fonts.body, fontSize: 17, color: colors.text },
-  rowSub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
-  rowRange: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
+  rowName: { fontFamily: fonts.body, fontSize: 18, color: colors.text },
+  rowSub: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 2 },
+  rowRange: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] },
   circle: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   circleEmpty: { borderWidth: 2, borderColor: colors.border },
-  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 10 },
+  hint: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 10 },
+  excuseDay: { alignSelf: 'center', marginTop: 14, paddingVertical: 8, paddingHorizontal: 12 },
+  excuseDayText: { fontFamily: fonts.body, fontSize: 16, color: colors.greenDark },
 });

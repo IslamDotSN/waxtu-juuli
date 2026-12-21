@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 14 },
   title: { fontFamily: fonts.title, fontSize: 22, color: colors.text },
-  subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 4 },
+  subtitle: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, marginTop: 4 },
 });
