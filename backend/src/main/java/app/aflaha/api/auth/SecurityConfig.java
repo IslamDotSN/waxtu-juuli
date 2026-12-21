@@ -2,6 +2,8 @@ package app.aflaha.api.auth;
 
 import java.util.Arrays;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
@@ -18,9 +21,13 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * Toutes les routes /api demandent un jeton Supabase valide (en-tête Authorization: Bearer).
  * Seul l'état de santé est public, pour l'hébergeur.
+ * Sans Supabase, et si {@code aflaha.auth.required} est faux, l'API démarre quand même :
+ * les routes /api restent fermées.
  */
 @Configuration
 public class SecurityConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     @Bean
     SecurityFilterChain api(HttpSecurity http) throws Exception {
@@ -39,7 +46,15 @@ public class SecurityConfig {
 
     @Bean
     JwtDecoder jwtDecoder(AuthProperties props) {
-        return new SupabaseJwtDecoder(props);
+        if (props.configured()) return new SupabaseJwtDecoder(props);
+        if (props.required()) {
+            throw new IllegalStateException(
+                    "Configurer SUPABASE_URL (et SUPABASE_JWT_SECRET pour un ancien projet) pour vérifier les jetons");
+        }
+        log.warn("Supabase désactivé : les routes /api refusent tous les jetons");
+        return token -> {
+            throw new BadJwtException("Vérification des jetons désactivée");
+        };
     }
 
     @Bean
@@ -50,7 +65,7 @@ public class SecurityConfig {
         var config = new CorsConfiguration();
         config.setAllowedOrigins(allowed);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Aflaha-Today"));
         config.setMaxAge(3600L);
         source.registerCorsConfiguration("/api/**", config);
         return source;

@@ -1,5 +1,6 @@
 package app.aflaha.api.stats;
 
+import static app.aflaha.api.domain.PrayerStatus.EXCUSED;
 import static app.aflaha.api.domain.PrayerStatus.LATE;
 import static app.aflaha.api.domain.PrayerStatus.MISSED;
 import static app.aflaha.api.domain.PrayerStatus.ON_TIME;
@@ -29,6 +30,8 @@ class StreaksTest {
     static final Map<Prayer, PrayerStatus> ONE_LATE = day(ON_TIME, ON_TIME, LATE, ON_TIME, ON_TIME);
     static final Map<Prayer, PrayerStatus> TWO_LATE = day(ON_TIME, ON_TIME, LATE, ON_TIME, LATE);
     static final Map<Prayer, PrayerStatus> ONE_MISSED = day(MISSED, ON_TIME, ON_TIME, ON_TIME, ON_TIME);
+    static final Map<Prayer, PrayerStatus> ALL_EXCUSED = day(EXCUSED, EXCUSED, EXCUSED, EXCUSED, EXCUSED);
+    static final Map<Prayer, PrayerStatus> MIXED_EXCUSED = day(ON_TIME, ON_TIME, EXCUSED, EXCUSED, EXCUSED);
 
     @SafeVarargs
     static TreeMap<LocalDate, Map<Prayer, PrayerStatus>> log(Object... offsetThenDay) {
@@ -72,6 +75,23 @@ class StreaksTest {
         assertThat(current(log(-1, ALL, 0, ONE_MISSED))).containsExactly(0, 0);
         assertThat(current(log(-2, ALL, -1, ONE_MISSED, 0, ALL))).containsExactly(1, 1);
         assertThat(current(log(-3, ALL, -1, ALL))).containsExactly(1, 1);
+    }
+
+    @Test
+    void jourDesTresorsExigeLesCinqAHeure() {
+        assertThat(Streaks.treasure(ALL, true)).isEqualTo(Streaks.DayResult.OK);
+        assertThat(Streaks.treasure(ONE_LATE, true)).isEqualTo(Streaks.DayResult.BROKEN);
+        assertThat(Streaks.treasure(ALL_EXCUSED, true)).isEqualTo(Streaks.DayResult.EXCUSED);
+        assertThat(Streaks.treasure(MIXED_EXCUSED, true)).isEqualTo(Streaks.DayResult.EXCUSED);
+    }
+
+    @Test
+    void dispenseMetLaSerieEnPauseSansLaCasser() {
+        assertThat(current(log(-2, ALL, -1, ALL_EXCUSED, 0, ALL))).containsExactly(2, 2);
+        assertThat(current(log(-2, ALL, -1, MIXED_EXCUSED, 0, ALL))).containsExactly(2, 2);
+        assertThat(current(log(-1, ALL, 0, ALL_EXCUSED))).containsExactly(1, 1);
+        assertThat(current(log(-1, ALL_EXCUSED, 0, ONE_MISSED))).containsExactly(0, 0);
+        assertThat(best(log(-3, ALL, -2, ALL_EXCUSED, -1, ALL, 0, ALL))).containsExactly(3, 3);
     }
 
     @Test

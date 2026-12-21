@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/me")
 public class MeController {
 
-    public record Me(UUID id, String email, OffsetDateTime createdAt) {}
+    public record Me(UUID id, String email, OffsetDateTime createdAt, String role) {}
 
     private final UserRepository users;
     private final CurrentUserResolver resolver;
@@ -26,7 +26,7 @@ public class MeController {
 
     @GetMapping
     public Me me(CurrentUser user) {
-        return new Me(user.id(), user.email(), users.createdAt(user.id()).orElse(null));
+        return new Me(user.id(), user.email(), users.createdAt(user.id()).orElse(null), users.role(user.id()));
     }
 
     /** Supprime le compte et toutes ses données (exigé par l'App Store), puis le compte Supabase si possible. */

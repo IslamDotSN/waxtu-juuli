@@ -1,5 +1,5 @@
 # Lance Postgres et l'API en local : `docker compose up --build`.
-# L'API écoute sur http://localhost:8080 ; mettre SUPABASE_URL dans un fichier .env à la racine.
+# L'API écoute sur http://localhost:7812.
 services:
   db:
     image: postgres:17
@@ -7,8 +7,8 @@ services:
       POSTGRES_DB: aflaha
       POSTGRES_USER: aflaha
       POSTGRES_PASSWORD: aflaha
-    ports:
-      - "5432:5432"
+    # ports:
+    #   - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,9 +26,15 @@ services:
       DB_USER: aflaha
       DB_PASSWORD: aflaha
       SUPABASE_URL: ${SUPABASE_URL:?Mettre SUPABASE_URL dans .env}
-      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-${JWT_SECRET:-}}
+      SUPABASE_AUTH_REQUIRED: "true"
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      TREASURES_BUCKET: ${TREASURES_BUCKET:-treasures}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
     ports:
-      - "8080:8080"
+      - "7812:8080"
 
 volumes:
   pgdata:

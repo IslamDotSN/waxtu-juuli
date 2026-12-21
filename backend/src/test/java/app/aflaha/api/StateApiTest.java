@@ -31,6 +31,7 @@ class StateApiTest extends ApiTest {
         send(put("/api/prayer-logs/2026-12-18/guewe"), "{\"status\":\"late\"}").andExpect(status().isNoContent());
         // Correction d'un statut : le dernier gagne.
         send(put("/api/prayer-logs/2026-12-18/guewe"), "{\"status\":\"on_time\"}").andExpect(status().isNoContent());
+        send(put("/api/prayer-logs/2026-12-18/tisbar"), "{\"status\":\"excused\"}").andExpect(status().isNoContent());
         send(put("/api/reflections/2026-12-18/fadjr"), "{\"place\":\"mosque\",\"khushu\":{\"start\":4,\"middle\":3,\"end\":5}}")
                 .andExpect(status().isNoContent());
         send(put("/api/reflections/2026-12-18/guewe"), "{\"khushu\":\"unsure\"}").andExpect(status().isNoContent());
@@ -42,6 +43,7 @@ class StateApiTest extends ApiTest {
         mvc.perform(get("/api/state").header("Authorization", auth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.log['2026-12-18'].fadjr").value("on_time"))
+                .andExpect(jsonPath("$.log['2026-12-18'].tisbar").value("excused"))
                 .andExpect(jsonPath("$.log['2026-12-18'].guewe").value("on_time"))
                 .andExpect(jsonPath("$.reflections['2026-12-18'].fadjr.place").value("mosque"))
                 .andExpect(jsonPath("$.reflections['2026-12-18'].fadjr.khushu.middle").value(3))
@@ -55,7 +57,7 @@ class StateApiTest extends ApiTest {
                 .andExpect(status().isNoContent());
         send(put("/api/reflections/2026-12-18/fadjr"), "{}").andExpect(status().isNoContent());
         mvc.perform(get("/api/state").header("Authorization", auth))
-                .andExpect(jsonPath("$.log['2026-12-18']", aMapWithSize(1)))
+                .andExpect(jsonPath("$.log['2026-12-18']", aMapWithSize(2)))
                 .andExpect(jsonPath("$.reflections['2026-12-18']", aMapWithSize(1)));
     }
 

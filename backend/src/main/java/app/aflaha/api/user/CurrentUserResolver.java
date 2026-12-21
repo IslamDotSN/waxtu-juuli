@@ -21,10 +21,12 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 public class CurrentUserResolver implements HandlerMethodArgumentResolver {
 
     private final UserRepository users;
+    private final AdminBootstrap admins;
     private final Set<UUID> known = ConcurrentHashMap.newKeySet();
 
-    public CurrentUserResolver(UserRepository users) {
+    public CurrentUserResolver(UserRepository users, AdminBootstrap admins) {
         this.users = users;
+        this.admins = admins;
     }
 
     @Override
@@ -46,6 +48,7 @@ public class CurrentUserResolver implements HandlerMethodArgumentResolver {
         if (known.add(user.id())) {
             try {
                 users.upsert(user.id(), user.email());
+                admins.promoteIfConfigured(user);
             } catch (RuntimeException e) {
                 known.remove(user.id());
                 throw e;

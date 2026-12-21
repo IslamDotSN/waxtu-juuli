@@ -5,14 +5,15 @@ import java.util.Arrays;
 
 /** Ce que la personne a indiqué pour une prière. */
 public enum PrayerStatus {
-    ON_TIME, LATE, MISSED;
+    ON_TIME, LATE, MISSED, EXCUSED;
 
     public String id() {
         return name().toLowerCase();
     }
 
+    /** Prière accomplie, à l'heure ou en retard. */
     public boolean done() {
-        return this != MISSED;
+        return this == ON_TIME || this == LATE;
     }
 
     public static PrayerStatus parse(String id) {

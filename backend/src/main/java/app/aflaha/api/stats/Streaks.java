@@ -24,7 +24,7 @@ public final class Streaks {
     /** Deux prières en retard dans une journée font sauter la série « régularité ». */
     public static final int LATE_LIMIT_PER_DAY = 2;
 
-    public enum DayResult { PENDING, OK, BROKEN }
+    public enum DayResult { PENDING, OK, EXCUSED, BROKEN }
 
     /** Règle d'une série : résultat d'une journée, `past` vrai si la journée est terminée. */
     @FunctionalInterface
@@ -36,16 +36,31 @@ public final class Streaks {
 
     private Streaks() {}
 
-    /** Série 5/5 : les 5 prières faites (à l'heure ou en retard). */
+    /**
+     * Série 5/5 : les 5 prières faites (à l'heure ou en retard).
+     * Une dispense n'est pas un échec : si le jour est entièrement renseigné, sans prière manquée,
+     * et qu'au moins une prière est dispensée, la journée est mise en pause.
+     */
     public static DayResult complete(Map<Prayer, PrayerStatus> day, boolean past) {
         Map<Prayer, PrayerStatus> d = day == null ? Map.of() : day;
         if (d.containsValue(PrayerStatus.MISSED)) return DayResult.BROKEN;
-        boolean all = true;
+        boolean allFilled = true;
+        boolean anyExcused = false;
+        boolean allDone = true;
         for (Prayer p : Prayer.values()) {
             PrayerStatus s = d.get(p);
-            if (s == null || !s.done()) all = false;
+            if (s == null) {
+                allFilled = false;
+                allDone = false;
+            } else if (s == PrayerStatus.EXCUSED) {
+                anyExcused = true;
+                allDone = false;
+            } else if (!s.done()) {
+                allDone = false;
+            }
         }
-        if (all) return DayResult.OK;
+        if (allDone) return DayResult.OK;
+        if (allFilled && anyExcused) return DayResult.EXCUSED;
         return past ? DayResult.BROKEN : DayResult.PENDING;
     }
 
@@ -54,6 +69,33 @@ public final class Streaks {
         long late = day == null ? 0 : day.values().stream().filter(s -> s == PrayerStatus.LATE).count();
         if (late >= LATE_LIMIT_PER_DAY) return DayResult.BROKEN;
         return complete(day, past);
+    }
+
+    /**
+     * Jour des Trésors : les 5 prières à l'heure. Un retard ou un oubli casse le cycle.
+     * Une dispense met le jour en pause, sans le compter ni le casser.
+     */
+    public static DayResult treasure(Map<Prayer, PrayerStatus> day, boolean past) {
+        Map<Prayer, PrayerStatus> d = day == null ? Map.of() : day;
+        if (d.containsValue(PrayerStatus.MISSED) || d.containsValue(PrayerStatus.LATE)) return DayResult.BROKEN;
+        boolean allFilled = true;
+        boolean anyExcused = false;
+        boolean allOnTime = true;
+        for (Prayer p : Prayer.values()) {
+            PrayerStatus s = d.get(p);
+            if (s == null) {
+                allFilled = false;
+                allOnTime = false;
+            } else if (s == PrayerStatus.EXCUSED) {
+                anyExcused = true;
+                allOnTime = false;
+            } else if (s != PrayerStatus.ON_TIME) {
+                allOnTime = false;
+            }
+        }
+        if (allOnTime) return DayResult.OK;
+        if (allFilled && anyExcused) return DayResult.EXCUSED;
+        return past ? DayResult.BROKEN : DayResult.PENDING;
     }
 
     /**
@@ -67,7 +109,9 @@ public final class Streaks {
         if (log.isEmpty()) return streak;
         LocalDate first = log.firstKey();
         for (LocalDate cursor = today.minusDays(1); !cursor.isBefore(first); cursor = cursor.minusDays(1)) {
-            if (rule.apply(log.get(cursor), true) != DayResult.OK) break;
+            DayResult result = rule.apply(log.get(cursor), true);
+            if (result == DayResult.EXCUSED) continue;
+            if (result != DayResult.OK) break;
             streak++;
         }
         return streak;

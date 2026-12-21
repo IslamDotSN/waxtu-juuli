@@ -10,6 +10,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
 
 server:
   port: ${PORT:8080}
@@ -37,6 +41,15 @@ aflaha:
     jwt-secret: ${SUPABASE_JWT_SECRET:}
     # Facultatif : clé service_role, pour supprimer aussi le compte Supabase quand la personne supprime son compte.
     service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+    # false : l'API démarre sans Supabase ; les routes /api restent fermées.
+    required: ${SUPABASE_AUTH_REQUIRED:true}
   cors:
     # Origines autorisées pour la version web, séparées par des virgules. Vide = aucune (l'app mobile n'en a pas besoin).
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  admin:
+    # Identifiants Supabase (sub) et/ou e-mails, séparés par des virgules. Sert à créer le premier administrateur.
+    user-ids: ${ADMIN_USER_IDS:}
+    emails: ${ADMIN_EMAILS:}
+  storage:
+    # Bucket Supabase des illustrations de coffrets et de cadeaux. Créé dans le tableau de bord Storage.
+    bucket: ${TREASURES_BUCKET:treasures}
