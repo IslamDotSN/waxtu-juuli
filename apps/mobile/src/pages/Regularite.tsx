@@ -15,6 +15,7 @@ import {
   computeStreaks,
   DayLog,
   GOALS,
+  graceDays,
   LATE_LIMIT_PER_DAY,
   regularDayResult,
 } from '@/lib/streaks';
@@ -22,14 +23,15 @@ import { usePrayer } from '@/state/PrayerContext';
 import { useNow } from '@/state/useNow';
 
 type Mode = 'complete' | 'regular';
-type Cell = 'ok' | 'late' | 'missed' | 'excused' | 'empty' | 'future' | 'today';
+type Cell = 'ok' | 'grace' | 'late' | 'missed' | 'excused' | 'empty' | 'future' | 'today';
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 /** Couleur d'un jour du calendrier. */
-function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: Mode): Cell {
+function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: Mode, grace: Set<string>): Cell {
   if (key > todayKey) return 'future';
   if (key === todayKey) return 'today';
+  if (grace.has(key)) return 'grace';
   if (!day || Object.keys(day).length === 0) return 'empty';
   const rule = mode === 'complete' ? completeDayResult : regularDayResult;
   const result = rule(day, true);
@@ -85,6 +87,8 @@ function Series({ header }: { header: ReactNode }) {
   const todayKey = dayKey(today);
   const streak = computeStreaks(log, today)[mode];
   const best = Math.max(computeBestStreaks(log, today)[mode], streak);
+
+  const grace = graceDays(log, today, mode === 'complete' ? completeDayResult : regularDayResult);
 
   const month = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1, 12);
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -172,13 +176,20 @@ function Series({ header }: { header: ReactNode }) {
           {cells.map((d, i) => {
             if (!d) return <View key={`e${i}`} style={styles.cellBox} />;
             const k = dayKey(d);
-            const cell = cellFor(log[k], k, todayKey, mode);
+            const cell = cellFor(log[k], k, todayKey, mode, grace);
             return (
               <View key={k} style={styles.cellBox}>
-                <View style={[styles.cell, CELL_STYLE[cell]]}>
-                  <Text style={[styles.cellText, (cell === 'ok' || cell === 'late') && { color: '#fff' }]}>
-                    {d.getDate()}
-                  </Text>
+                <View
+                  accessible={cell === 'grace'}
+                  accessibilityLabel={cell === 'grace' ? `${d.getDate()}, jour de grâce` : undefined}
+                  style={[styles.cell, CELL_STYLE[cell]]}>
+                  {cell === 'grace' ? (
+                    <Ionicons name="moon" size={16} color={colors.gold} />
+                  ) : (
+                    <Text style={[styles.cellText, (cell === 'ok' || cell === 'late') && { color: '#fff' }]}>
+                      {d.getDate()}
+                    </Text>
+                  )}
                 </View>
               </View>
             );
@@ -187,15 +198,17 @@ function Series({ header }: { header: ReactNode }) {
         <View style={styles.legend}>
           <Legend style={CELL_STYLE.ok} label="Toutes faites" />
           <Legend style={CELL_STYLE.late} label="Avec un retard" />
+          <Legend style={CELL_STYLE.grace} label="Jour de grâce" />
           <Legend style={CELL_STYLE.excused} label="Dispensée" />
           <Legend style={CELL_STYLE.missed} label="Série cassée" />
         </View>
       </View>
 
       <Text style={styles.rules}>
-        « 5 sur 5 » : les 5 prières faites chaque jour, même en retard. « Toutes à l’heure » : la série repart de
-        zéro dès qu’une prière manque ou que {LATE_LIMIT_PER_DAY} prières d’une même journée sont faites en
-        retard. Une journée dispensée met la série en pause, sans la casser. Un oubli ? Sur l’accueil, reviens
+        « 5 sur 5 » : les 5 prières faites chaque jour, même en retard. « Toutes à l’heure » : aucune prière
+        manquée, et moins de {LATE_LIMIT_PER_DAY} prières en retard dans la journée. Un jour de grâce empêche la
+        série de repartir de zéro, sans l’allonger. Il ne remplace pas la prière : elle se rattrape dès qu’on
+        s’en souvient. Une journée dispensée met la série en pause, sans la casser. Un oubli ? Sur l’accueil, reviens
         sur les jours précédents (jusqu’à 7 jours).
       </Text>
     </ScrollView>
@@ -214,6 +227,7 @@ function Legend({ style, label }: { style: object; label: string }) {
 const CELL_STYLE: Record<Cell, object> = {
   ok: { backgroundColor: colors.green },
   late: { backgroundColor: colors.orange },
+  grace: { backgroundColor: colors.night },
   excused: { backgroundColor: colors.chip, borderWidth: 1.5, borderColor: colors.muted },
   missed: { borderWidth: 1.5, borderColor: colors.red },
   empty: {},

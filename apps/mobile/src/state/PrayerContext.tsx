@@ -35,6 +35,10 @@ export type AppSettings = {
   names: NameMode;
   /** Dernier palier déjà fêté, pour ne pas montrer deux fois le même écran. */
   celebratedGoal: number;
+  /** Dernier jour de grâce annoncé (AAAA-MM-JJ), pour ne le dire qu'une fois. */
+  graceSeen: string | null;
+  /** Dernier résumé du soir lu (AAAA-MM-JJ). */
+  eveningSeen: string | null;
   /** Homme ou femme : mosquée, et dispense de prière pour les femmes. */
   gender: Gender | null;
   khushu: KhushuSettings;
@@ -49,6 +53,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   reminders: DEFAULT_REMINDERS,
   names: 'wolof',
   celebratedGoal: 0,
+  graceSeen: null,
+  eveningSeen: null,
   gender: null,
   khushu: DEFAULT_KHUSHU,
   mosque: DEFAULT_MOSQUE,

@@ -280,6 +280,17 @@ export default function Reglages() {
               />
             </View>
           </View>
+          <View style={[styles.row, styles.rowBorder]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Résumé du soir</Text>
+              <Text style={styles.rowSub}>Une heure après l’entrée de {prayerName('guewe', names)}</Text>
+            </View>
+            <Switch
+              value={reminders.evening}
+              onValueChange={(v) => setReminders({ evening: v })}
+              trackColor={{ true: colors.green, false: colors.border }}
+            />
+          </View>
         </Section>
 
         <Section title="Prières avec rappels">

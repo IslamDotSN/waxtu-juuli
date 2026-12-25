@@ -1,4 +1,5 @@
 import { addDays, dayKey, fromDayKey } from './dates';
+import { weekStart } from './habits';
 import { PRAYER_IDS, PrayerId } from './prayers';
 
 /** Ce que la personne a indiqué pour une prière. `excused` : dispense, proposée seulement aux femmes. */
@@ -54,34 +55,53 @@ export function treasureDayResult(day: DayLog | undefined, isPast: boolean): Day
   return isPast ? 'broken' : 'pending';
 }
 
+type Rule = (day: DayLog | undefined, isPast: boolean) => DayResult;
+
+type Walk = {
+  /** Série en cours, en jours. */
+  current: number;
+  /** Plus longue série jamais atteinte. */
+  best: number;
+  /** Jours ratés que le jour de grâce a couverts (AAAA-MM-JJ). */
+  grace: Set<string>;
+};
+
 /**
- * Longueur de la série en cours, en jours consécutifs jusqu'à aujourd'hui.
- * Aujourd'hui compte s'il est déjà validé, ne casse rien s'il est encore en cours,
- * et remet la série à zéro dès qu'il est raté.
+ * Parcourt l'historique du premier jour renseigné jusqu'à aujourd'hui.
+ * Aujourd'hui compte s'il est déjà validé et ne casse rien s'il est encore en cours.
+ *
+ * Jour de grâce : le premier jour raté de chaque semaine (du lundi au dimanche) met la série en pause
+ * au lieu de la casser. Il ne compte pas dans la série. Une série encore vide n'utilise pas la grâce.
+ * Rien n'est enregistré : si la prière est rattrapée, la journée redevient valide et la grâce est rendue.
  */
-export function currentStreak(
-  log: PrayerLog,
-  today: Date,
-  rule: (day: DayLog | undefined, isPast: boolean) => DayResult,
-): number {
-  const todayResult = rule(log[dayKey(today)], false);
-  if (todayResult === 'broken') return 0;
-  let streak = todayResult === 'ok' ? 1 : 0;
-  // On ne remonte pas avant le premier jour renseigné.
-  const keys = Object.keys(log).sort();
-  const firstKey = keys[0];
-  let cursor = addDays(today, -1);
-  while (firstKey && dayKey(cursor) >= firstKey) {
-    const result = rule(log[dayKey(cursor)], true);
-    if (result === 'excused') {
-      cursor = addDays(cursor, -1);
-      continue;
+function walk(log: PrayerLog, today: Date, rule: Rule): Walk {
+  const out: Walk = { current: 0, best: 0, grace: new Set() };
+  const firstKey = Object.keys(log).sort()[0];
+  if (!firstKey) return out;
+  const todayKey = dayKey(today);
+  let graceWeek: string | null = null;
+  for (let cursor = fromDayKey(firstKey); dayKey(cursor) <= todayKey; cursor = addDays(cursor, 1)) {
+    const k = dayKey(cursor);
+    const result = rule(log[k], k !== todayKey);
+    if (result === 'ok') {
+      out.current += 1;
+      out.best = Math.max(out.best, out.current);
+    } else if (result === 'broken') {
+      const week = dayKey(weekStart(cursor));
+      if (out.current > 0 && week !== graceWeek) {
+        graceWeek = week;
+        out.grace.add(k);
+      } else {
+        out.current = 0;
+      }
     }
-    if (result !== 'ok') break;
-    streak += 1;
-    cursor = addDays(cursor, -1);
   }
-  return streak;
+  return out;
+}
+
+/** Jours couverts par la grâce, pour une règle donnée. */
+export function graceDays(log: PrayerLog, today: Date, rule: Rule): Set<string> {
+  return walk(log, today, rule).grace;
 }
 
 export type GoalProgress = {
@@ -100,6 +120,15 @@ export function goalProgress(streak: number): GoalProgress {
   return { target, reached, ratio: Math.min(1, Math.max(0, ratio)) };
 }
 
+/** Ce qu'il reste à faire pour le prochain palier. */
+export function goalText(streak: number): string {
+  const { target } = goalProgress(streak);
+  const left = target - streak;
+  return left > 0
+    ? `Encore ${left} ${left > 1 ? 'jours' : 'jour'} pour le palier de ${target} jours`
+    : `Palier de ${target} jours atteint`;
+}
+
 export type Streaks = {
   complete: number;
   regular: number;
@@ -107,41 +136,37 @@ export type Streaks = {
 
 export function computeStreaks(log: PrayerLog, today: Date): Streaks {
   return {
-    complete: currentStreak(log, today, completeDayResult),
-    regular: currentStreak(log, today, regularDayResult),
+    complete: walk(log, today, completeDayResult).current,
+    regular: walk(log, today, regularDayResult).current,
   };
-}
-
-/**
- * Plus longue série jamais atteinte, en jours consécutifs, jusqu'à aujourd'hui inclus.
- * Les jours passés non renseignés comptent comme ratés ; aujourd'hui compte seulement s'il est déjà validé.
- */
-export function bestStreak(
-  log: PrayerLog,
-  today: Date,
-  rule: (day: DayLog | undefined, isPast: boolean) => DayResult,
-): number {
-  const keys = Object.keys(log).sort();
-  if (keys.length === 0) return 0;
-  let best = 0;
-  let run = 0;
-  const todayKey = dayKey(today);
-  for (let cursor = fromDayKey(keys[0]); dayKey(cursor) <= todayKey; cursor = addDays(cursor, 1)) {
-    const k = dayKey(cursor);
-    const result = rule(log[k], k !== todayKey);
-    if (result === 'ok') {
-      run += 1;
-      best = Math.max(best, run);
-    } else if (result === 'broken') {
-      run = 0;
-    }
-  }
-  return best;
 }
 
 export function computeBestStreaks(log: PrayerLog, today: Date): Streaks {
   return {
-    complete: bestStreak(log, today, completeDayResult),
-    regular: bestStreak(log, today, regularDayResult),
+    complete: walk(log, today, completeDayResult).best,
+    regular: walk(log, today, regularDayResult).best,
+  };
+}
+
+export type GraceNotice = {
+  /** Jour couvert : hier. */
+  day: string;
+  /** Série gardée, en jours. */
+  streak: number;
+  /** Prières marquées « pas priée ». */
+  missed: PrayerId[];
+  /** Prières que la personne n'a pas indiquées. */
+  unanswered: PrayerId[];
+};
+
+/** Le lendemain d'un oubli : ce que la grâce a protégé dans la série 5/5, ou null s'il n'y a rien à dire. */
+export function graceNotice(log: PrayerLog, today: Date): GraceNotice | null {
+  const day = dayKey(addDays(today, -1));
+  if (!graceDays(log, today, completeDayResult).has(day)) return null;
+  return {
+    day,
+    streak: walk(log, addDays(today, -1), completeDayResult).current,
+    missed: PRAYER_IDS.filter((id) => log[day]?.[id] === 'missed'),
+    unanswered: PRAYER_IDS.filter((id) => !log[day]?.[id]),
   };
 }

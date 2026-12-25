@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { AppState, ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import EveningLink from '@/components/EveningLink';
 import PalierModal from '@/components/PalierModal';
 import { colors } from '@/constants/theme';
 import {
@@ -45,7 +46,7 @@ function AppTabs() {
   return (
     <>
       {/* L'accueil a un en-tête sombre ; les autres onglets sont clairs. */}
-      <StatusBar style={pathname === '/' ? 'light' : 'dark'} />
+      <StatusBar style={pathname === '/' || pathname === '/soir' ? 'light' : 'dark'} />
       <Tabs
         key={`${flags.fastingTracker}-${flags.ramadanTracker}`}
         screenOptions={{
@@ -85,12 +86,14 @@ function AppTabs() {
         <Tabs.Screen name="les-chartes" options={{ href: null }} />
         <Tabs.Screen name="al-juma" options={{ href: null }} />
         <Tabs.Screen name="conferences" options={{ href: null }} />
+        <Tabs.Screen name="soir" options={{ href: null, tabBarStyle: { display: 'none' } }} />
         <Tabs.Screen name="tresors" options={{ href: null }} />
         <Tabs.Screen name="coffret/[id]" options={{ href: null, tabBarStyle: { display: 'none' } }} />
         <Tabs.Screen name="cadeau/[id]" options={{ href: null, tabBarStyle: { display: 'none' } }} />
         <Tabs.Screen name="rappel/[id]" options={{ href: null, tabBarStyle: { display: 'none' } }} />
       </Tabs>
       <PalierModal />
+      <EveningLink />
     </>
   );
 }
@@ -118,7 +121,9 @@ function AnalyticsBridge() {
                 ? 'jeune'
                 : pathname === '/ramadan'
                   ? 'ramadan'
-                  : 'priere';
+                  : pathname === '/soir'
+                    ? 'soir'
+                    : 'priere';
 
   useEffect(() => {
     startAnalytics().catch(() => undefined);

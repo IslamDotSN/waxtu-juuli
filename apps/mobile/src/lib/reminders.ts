@@ -6,6 +6,7 @@
  * - `avant_heure` : 5 ou 10 minutes avant l'heure choisie ou proposée ;
  * - `heure` : à l'heure prévue par la personne (par défaut, l'heure proposée dans la plage) ;
  * - `durant` : au milieu de la plage ;
+ * - `resume` : le résumé du soir, une heure après l'entrée de Guéwé, une fois par jour ;
  * - `dernier_appel` : peu avant la fin de la plage, seulement si la prière n'est pas encore cochée.
  */
 import { departureTime, Gender, MosqueSettings } from './habits';
@@ -15,7 +16,7 @@ import { DayLog } from './streaks';
 import type { PrayerId } from './prayers';
 
 /** `depart` : il est temps de partir pour prier à la mosquée. */
-export type ReminderKind = 'avant' | 'entree' | 'avant_heure' | 'heure' | 'durant' | 'dernier_appel' | 'depart';
+export type ReminderKind = 'avant' | 'entree' | 'avant_heure' | 'heure' | 'durant' | 'dernier_appel' | 'depart' | 'resume';
 
 export type ReminderSettings = {
   /** Minutes avant l'entrée. 0 ou null : pas de rappel « avant ». */
@@ -30,6 +31,8 @@ export type ReminderSettings = {
   during: boolean;
   /** Minutes avant la fin de la plage. 0 ou null : pas de dernier appel. */
   lastCallMinutes: number | null;
+  /** Résumé du soir. */
+  evening: boolean;
   /** Prières sans aucun rappel. */
   muted: PrayerId[];
 };
@@ -41,6 +44,7 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
   atPlanned: true,
   during: true,
   lastCallMinutes: 20,
+  evening: true,
   muted: [],
 };
 
@@ -69,6 +73,7 @@ const KIND_PRIORITY: Record<ReminderKind, number> = {
   dernier_appel: 2,
   avant: 1,
   depart: 0,
+  resume: 0,
 };
 
 export function reminderId(day: string, prayer: PrayerId, kind: ReminderKind): string {
@@ -162,4 +167,31 @@ export function planDepartures(
     if (at > now) out.push({ id: reminderId(day, w.id, 'depart'), day, prayer: w.id, kind: 'depart', at, ...(jumua ? { jumua } : {}) });
   }
   return out;
+}
+
+/** Délai entre l'entrée de Guéwé et le résumé du soir. */
+export const EVENING_DELAY_MIN = 60;
+
+/**
+ * Résumé du soir. Rien si la personne l'a déjà lu (`seenDay`), ni pour une journée entièrement dispensée.
+ */
+export function planEvening(
+  day: string,
+  intervals: PrayerInterval[],
+  log: DayLog | undefined,
+  settings: ReminderSettings,
+  seenDay: string | null,
+  now: Date,
+): Reminder[] {
+  const guewe = intervals.find((w) => w.id === 'guewe');
+  if (!settings.evening || !guewe || seenDay === day) return [];
+  if (intervals.every((w) => log?.[w.id] === 'excused')) return [];
+  const at = new Date(guewe.start.getTime() + EVENING_DELAY_MIN * 60_000);
+  return at > now ? [{ id: reminderId(day, 'guewe', 'resume'), day, prayer: 'guewe', kind: 'resume', at }] : [];
+}
+
+/** Jour du résumé annoncé par une notification, ou null si c'est un autre rappel. */
+export function eveningDayOf(id: string): string | null {
+  const [day, , kind] = id.split(':');
+  return kind === 'resume' ? day : null;
 }

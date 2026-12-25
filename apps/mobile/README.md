@@ -41,9 +41,14 @@ npm run lint        # ESLint
   aussi être marquée « Dispensée », ou toute la journée d’un coup. Une dispense n’est pas un échec : la série
   est en pause, sans être cassée ni allongée.
 - **Deux séries** :
-  - **5/5** : les 5 prières faites (à l'heure ou en retard). Une prière manquée la remet à zéro.
+  - **5/5** : les 5 prières faites (à l'heure ou en retard). Une prière manquée la remet à zéro, sauf jour de grâce.
   - **Régularité** : les 5 prières dans leur temps. Elle repart de zéro si une prière manque ou si 2 prières
     d'une même journée sont faites en retard (réglable avec `LATE_LIMIT_PER_DAY` dans `src/lib/streaks.ts`).
+- **Jour de grâce** : le premier jour raté de chaque semaine (du lundi au dimanche) met la série en pause au lieu de
+  la casser. Il ne compte pas dans la série et ne s'applique pas aux Trésors. Rien n'est enregistré : une prière
+  rattrapée rend la grâce. L'app ne l'annonce que le lendemain, jamais avant. Même règle dans `Streaks.java`.
+- **Résumé du soir** (`/soir`) : la journée, la série et le lendemain. Notification une heure après l'entrée de
+  Guéwé, réglable dans Réglages › Rappels.
 - **Paliers** : 3, 5, 7, 15, 30, 45, 90, 180 puis 365 jours (`GOALS` dans `src/lib/streaks.ts`).
 
 Le suivi Mixpanel est optionnel : `EXPO_PUBLIC_MIXPANEL_TOKEN` dans `.env`, projet en région Europe
