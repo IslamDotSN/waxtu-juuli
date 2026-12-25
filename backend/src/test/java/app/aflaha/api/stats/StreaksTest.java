@@ -66,15 +66,33 @@ class StreaksTest {
     @Test
     void retards() {
         assertThat(current(log(-1, ALL, 0, ONE_LATE))).containsExactly(2, 2);
-        assertThat(current(log(-1, ALL, 0, TWO_LATE))).containsExactly(2, 0);
-        assertThat(current(log(-3, ALL, -2, TWO_LATE, -1, ALL, 0, ALL))).containsExactly(4, 2);
+        assertThat(current(log(-1, ALL, 0, TWO_LATE))).containsExactly(2, 1);
+        assertThat(current(log(-3, ALL, -2, TWO_LATE, -1, ALL, 0, ALL))).containsExactly(4, 3);
     }
 
     @Test
-    void prieresManqueesEtJoursOublies() {
-        assertThat(current(log(-1, ALL, 0, ONE_MISSED))).containsExactly(0, 0);
-        assertThat(current(log(-2, ALL, -1, ONE_MISSED, 0, ALL))).containsExactly(1, 1);
-        assertThat(current(log(-3, ALL, -1, ALL))).containsExactly(1, 1);
+    void premierJourRateDeLaSemaineCouvertParLaGrace() {
+        assertThat(current(log(-1, ALL, 0, ONE_MISSED))).containsExactly(1, 1);
+        assertThat(current(log(-2, ALL, -1, ONE_MISSED, 0, ALL))).containsExactly(2, 2);
+        assertThat(current(log(-3, ALL, -1, ALL))).containsExactly(2, 2);
+    }
+
+    @Test
+    void deuxiemeJourRateDansLaSemaineCasseLaSerie() {
+        assertThat(current(log(-4, ALL, -3, ONE_MISSED, -2, ALL, -1, ONE_MISSED))).containsExactly(0, 0);
+        assertThat(current(log(-3, ALL))).containsExactly(0, 0);
+    }
+
+    @Test
+    void laGraceRevientLeLundi() {
+        // TODAY est un samedi : -6 est le dimanche précédent, -5 le lundi.
+        assertThat(current(log(-7, ALL, -6, ONE_MISSED, -5, ONE_MISSED, -4, ALL, -3, ALL, -2, ALL, -1, ALL)).getFirst())
+                .isEqualTo(5);
+    }
+
+    @Test
+    void jourRateSansSerieNUtilisePasLaGrace() {
+        assertThat(current(log(-5, ONE_MISSED, -4, ALL, -3, ONE_MISSED, -2, ALL, -1, ALL)).getFirst()).isEqualTo(3);
     }
 
     @Test
@@ -105,8 +123,8 @@ class StreaksTest {
 
     @Test
     void meilleureSerie() {
-        assertThat(best(log(-6, ALL, -5, ALL, -4, ALL, -3, ONE_MISSED, -2, ALL, -1, TWO_LATE))).containsExactly(3, 3);
-        assertThat(best(log(-4, ALL, -2, ALL, -1, ONE_LATE))).containsExactly(2, 2);
+        assertThat(best(log(-6, ALL, -5, ALL, -4, ALL, -3, ONE_MISSED, -2, ALL, -1, TWO_LATE))).containsExactly(5, 4);
+        assertThat(best(log(-5, ALL, -3, ALL, -1, ONE_LATE))).containsExactly(2, 2);
     }
 
     @Test

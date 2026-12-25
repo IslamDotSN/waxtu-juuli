@@ -23,7 +23,7 @@ type Props = {
 const OPTIONS: { status: PrayerStatus; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap; color: string; soft: string }[] = [
   { status: 'on_time', label: 'À l’heure', hint: 'Dans la plage de la prière', icon: 'checkmark', color: colors.green, soft: colors.greenSoft },
   { status: 'late', label: 'En retard', hint: 'Après la fin de la plage', icon: 'time-outline', color: colors.orange, soft: colors.orangeSoft },
-  { status: 'missed', label: 'Pas priée', hint: 'Remet la série à zéro', icon: 'close', color: colors.red, soft: colors.redSoft },
+  { status: 'missed', label: 'Pas priée', hint: 'Elle se rattrape dès que tu peux', icon: 'close', color: colors.red, soft: colors.redSoft },
 ];
 
 const EXCUSED: (typeof OPTIONS)[number] = {

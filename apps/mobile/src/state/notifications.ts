@@ -3,8 +3,9 @@ import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { addDays } from '@/lib/dates';
+import { eveningSummary, eveningText, eveningTitle } from '@/lib/evening';
 import { LatLng, PrayerId, prayerName } from '@/lib/prayers';
-import { keepSoonest, planDay, planDepartures, Reminder, reminderId, reminderStillNeeded } from '@/lib/reminders';
+import { keepSoonest, planDay, planDepartures, planEvening, Reminder, reminderId, reminderStillNeeded } from '@/lib/reminders';
 import { DEFAULT_SETTINGS, getDaySchedule, ScheduleSettings } from '@/lib/schedule';
 import { PrayerLog } from '@/lib/streaks';
 
@@ -56,7 +57,7 @@ export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Africa/Dakar';
 }
 
-function content(r: Reminder, settings: AppSettings): Notifications.NotificationContentInput {
+function content(r: Reminder, settings: AppSettings, log: PrayerLog): Notifications.NotificationContentInput {
   const name = prayerName(r.prayer, settings.names);
   const minutes = settings.reminders;
   const hhmm = `${String(r.at.getHours()).padStart(2, '0')}:${String(r.at.getMinutes()).padStart(2, '0')}`;
@@ -81,6 +82,12 @@ function content(r: Reminder, settings: AppSettings): Notifications.Notification
       return r.jumua
         ? { title: "Pars maintenant pour Al-Jumu'a", body: `${settings.mosque.travelMinutes} min jusqu'à ${where}. Pense à la sourate Al-Kahf.` }
         : { title: `Pars maintenant pour ${name}`, body: `${settings.mosque.travelMinutes} min jusqu'à ${where} : en partant maintenant, tu y seras pour la première takbir.` };
+    }
+    case 'resume': {
+      const summary = eveningSummary(log[r.day]);
+      // Les jours suivants sont programmés d'avance, encore vides : on ne parle pas de prières manquantes.
+      if (summary.unanswered.length === 5) return { title: 'Ta journée en un regard', body: 'Tes prières du jour, et ce qui t’attend demain.' };
+      return { title: eveningTitle(summary), body: eveningText(summary, settings.names) };
     }
     case 'dernier_appel':
       return {
@@ -138,12 +145,13 @@ async function scheduleNow(
     planned.push(
       ...planDepartures(s.day, s.intervals, log[s.day], settings.mosque, settings.gender, now, settings.plannedTimes),
     );
+    planned.push(...planEvening(s.day, s.intervals, log[s.day], settings.reminders, settings.eveningSeen, now));
   }
   for (const r of keepSoonest(planned)) {
     if (generation !== scheduleGeneration) return;
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: content(r, settings),
+      content: content(r, settings, log),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: 'prieres' },
     });
   }

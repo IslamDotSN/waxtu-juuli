@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DEFAULT_REMINDERS, keepSoonest, planDay, reminderStillNeeded } from '../src/lib/reminders';
+import { DEFAULT_REMINDERS, eveningDayOf, keepSoonest, planDay, planEvening, reminderStillNeeded } from '../src/lib/reminders';
 import { proposedTime } from '../src/lib/plannedTimes';
 import { getDaySchedule } from '../src/lib/schedule';
 
@@ -84,5 +84,29 @@ describe('keepSoonest', () => {
     const plan = planDay(s.day, s.intervals, undefined, DEFAULT_REMINDERS, morning);
     const kept = keepSoonest([...plan].reverse(), 3);
     expect(kept.map((r) => r.id)).toEqual(plan.slice(0, 3).map((r) => r.id));
+  });
+});
+
+describe('planEvening', () => {
+  const plan = (log = {}, settings = DEFAULT_REMINDERS, seen: string | null = null, now = morning) =>
+    planEvening(s.day, s.intervals, log, settings, seen, now);
+
+  it('prévient une heure après l’entrée de Guéwé, même si les cinq prières sont cochées', () => {
+    const [r] = plan();
+    expect(r.at.getTime()).toBe(s.intervals[4].start.getTime() + 60 * 60_000);
+    expect(eveningDayOf(r.id)).toBe(s.day);
+    expect(reminderStillNeeded(r.id, { [s.day]: { guewe: 'on_time' } })).toBe(true);
+  });
+
+  it('se tait si c’est désactivé, déjà lu, passé, ou si la journée est dispensée', () => {
+    const excused = { fadjr: 'excused', tisbar: 'excused', takussan: 'excused', timis: 'excused', guewe: 'excused' };
+    expect(plan({}, { ...DEFAULT_REMINDERS, evening: false })).toEqual([]);
+    expect(plan({}, DEFAULT_REMINDERS, s.day)).toEqual([]);
+    expect(plan({}, DEFAULT_REMINDERS, null, s.intervals[4].end)).toEqual([]);
+    expect(plan(excused)).toEqual([]);
+  });
+
+  it('ne confond pas les autres rappels', () => {
+    expect(eveningDayOf('2026-12-19:guewe:entree')).toBeNull();
   });
 });
