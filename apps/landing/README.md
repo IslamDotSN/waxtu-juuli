@@ -71,3 +71,6 @@ Commande `npm run build`, dossier à publier `out/`, sur n'importe quel héberge
 Le site doit être servi à la racine d'un domaine, avec `404.html` comme page d'erreur.
 Les variables `NEXT_PUBLIC_*` sont lues pendant la construction : reconstruire après un changement.
 Sur l'hébergeur, définir `NEXT_PUBLIC_SITE_URL` (l'adresse publique). Le jeton Mixpanel web a une valeur par défaut dans le code ; `NEXT_PUBLIC_MIXPANEL_TOKEN` la remplace si besoin.
+
+Sur Dokploy, Nixpacks lit `nixpacks.toml` : Node 22, puis `npm start` qui sert `out/`.
+`next start` ne convient pas : le site est un export statique. Node 18 fait échouer `next build`.

@@ -1,0 +1,9 @@
+# Nixpacks prend Node 18 par défaut. Next 16 demande Node >= 20.9.
+[variables]
+NIXPACKS_NODE_VERSION = "22"
+
+[phases.setup]
+nixPkgs = ["nodejs_22", "npm-9_x"]
+
+[start]
+cmd = "npm start"
