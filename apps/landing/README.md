@@ -12,12 +12,13 @@ npm run build       # site prêt à héberger dans out/
 npm run preview     # sert out/ en local
 ```
 
+Les pages `/fr/confidentialite/`, `/fr/conditions/` et `/fr/assistance/` (et leurs équivalents anglais) sont liées depuis le pied de page.
+
 ## Avant la mise en ligne
 
 - [ ] `NEXT_PUBLIC_SITE_URL` : l'adresse du site. Sans elle, pas de QR code et la page demande à ne pas être indexée.
-- [ ] `src/config/site.ts` : politique de confidentialité, conditions d'utilisation, assistance. Un lien à `null` n'est pas affiché.
 - [ ] `assets/screens/` : remplacer les images issues des maquettes par de vraies captures.
-- [ ] `NEXT_PUBLIC_MIXPANEL_TOKEN` : sans lui, ni mesure ni bandeau. Citer cette mesure dans la politique de confidentialité.
+- [ ] Jeton Mixpanel web : `DEFAULT_MIXPANEL_TOKEN` dans `src/config/site.ts`, ou `NEXT_PUBLIC_MIXPANEL_TOKEN` pour le remplacer. Projet distinct de l'application.
 
 ## Publier l'app sur un store
 
@@ -69,3 +70,4 @@ Commande `npm run build`, dossier à publier `out/`, sur n'importe quel héberge
 (Cloudflare Pages, Netlify, Vercel, Nginx). Dossier racine du projet : `apps/landing`.
 Le site doit être servi à la racine d'un domaine, avec `404.html` comme page d'erreur.
 Les variables `NEXT_PUBLIC_*` sont lues pendant la construction : reconstruire après un changement.
+Sur l'hébergeur, définir `NEXT_PUBLIC_SITE_URL` (l'adresse publique). Le jeton Mixpanel web a une valeur par défaut dans le code ; `NEXT_PUBLIC_MIXPANEL_TOKEN` la remplace si besoin.

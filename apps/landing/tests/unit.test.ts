@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { legalHref, legalPageFromSlug, legalPages } from '@/config/legal';
 import { locales, messages, pickLocale } from '@/i18n/locales';
 import { detectOs } from '@/lib/platform';
 import { trafficSource } from '@/lib/source';
@@ -33,6 +34,18 @@ describe('trafficSource', () => {
     expect(trafficSource('', 'https://site.test/', 'site.test')).toEqual({ traffic_source: 'direct' }));
   it('préfère l’origine transmise par la page racine', () =>
     expect(trafficSource('?ref=google.com', 'https://site.test/', 'site.test').traffic_source).toBe('google.com'));
+});
+
+describe('pages légales', () => {
+  it('retrouve chaque page depuis son adresse', () => {
+    for (const locale of locales) {
+      for (const page of legalPages) {
+        const href = legalHref(locale, page);
+        const slug = href.split('/').filter(Boolean)[1];
+        expect(legalPageFromSlug(locale, slug)).toBe(page);
+      }
+    }
+  });
 });
 
 describe('traductions', () => {

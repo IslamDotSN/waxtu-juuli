@@ -24,7 +24,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
         <Features t={t} locale={locale} />
         <FinalCta t={t} locale={locale} />
       </main>
-      <Footer t={t} />
+      <Footer t={t} locale={locale} />
       <PageBehavior
         texts={{ label: t('consent.label'), text: t('consent.text'), accept: t('consent.accept'), refuse: t('consent.refuse') }}
       />

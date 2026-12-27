@@ -61,5 +61,123 @@
     "text": "Accepter la mesure d’audience ? Mixpanel compte les visites et les clics, sans nom ni adresse.",
     "accept": "Accepter",
     "refuse": "Refuser"
+  },
+  "legal": {
+    "back": "Retour à l’accueil",
+    "updated": "Dernière mise à jour : 27 décembre 2026",
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "intro": "Cette page explique quelles données Aflaha utilise, pourquoi, et comment les faire supprimer. Elle concerne l’application et ce site.",
+      "sections": [
+        {
+          "title": "Qui est responsable",
+          "body": "Aflaha est une application d’accompagnement pour les prières quotidiennes, les séries, le jeûne et, lorsque la fonction est ouverte, les Trésors de la réussite. Pour toute question sur vos données : katakeynii@gmail.com."
+        },
+        {
+          "title": "Compte",
+          "body": "La connexion se fait avec Apple, Google ou Facebook, via Supabase. Nous recevons l’identifiant du compte et, selon le fournisseur, l’adresse e-mail et le nom affiché par ce fournisseur."
+        },
+        {
+          "title": "Suivi dans l’application",
+          "body": "Sur le téléphone, puis sur le serveur Aflaha lorsque vous êtes connecté, l’application peut enregistrer : les statuts des prières, les bilans de khushu, le lieu de prière indiqué, le jeûne, le Ramadan, les réglages, les rappels, le nom de mosquée et le temps de trajet saisis, et le sexe s’il est renseigné. Le sexe sert à proposer la dispense de prière aux femmes et à adapter le rappel de la mosquée. Il n’est pas envoyé à Mixpanel.\n\nSi la fonction Trésors est ouverte pour le compte : coffrets découverts, cadeaux ouverts, favoris et lectures."
+        },
+        {
+          "title": "Position",
+          "body": "Si vous l’autorisez, la position sert à calculer les heures de prière et à afficher la ville. La ville, la latitude et la longitude sont gardées avec le compte pour retrouver les heures. Sans autorisation, l’application utilise Dakar. Les notifications de prière sont calculées et programmées sur le téléphone."
+        },
+        {
+          "title": "Mesure d’usage",
+          "body": "Dans l’application, Mixpanel, hébergé en Europe, reçoit des événements d’usage (écrans ouverts, prière cochée, connexion commencée, réglage changé) et l’identifiant du compte. Nous n’y envoyons ni e-mail, ni nom, ni coordonnées GPS, ni notes de khushu. L’adresse IP n’est pas utilisée pour géolocaliser dans Mixpanel.\n\nSur ce site, Mixpanel ne se charge qu’après votre accord. Il compte alors les visites, les clics vers les stores, l’affichage du QR code et le changement de langue. Aucun nom ni adresse e-mail n’est demandé. L’adresse IP n’est pas utilisée pour la géolocalisation. Un refus, ou le signal Global Privacy Control du navigateur, coupe toute mesure. Vous pouvez modifier ce choix depuis le pied de page."
+        },
+        {
+          "title": "Pourquoi ces données",
+          "body": "Elles servent à afficher les heures, les séries et les réglages, à synchroniser le compte entre appareils, à prévenir des prières sur le téléphone, à faire fonctionner ce site, et à comprendre quelles parties de l’application et du site sont utilisées. Nous ne vendons pas ces données."
+        },
+        {
+          "title": "Où elles sont gardées",
+          "body": "Sur le téléphone, pour que l’application fonctionne sans réseau.\nSur le serveur Aflaha (base PostgreSQL), pour le compte connecté.\nChez Supabase, pour l’authentification.\nChez Mixpanel (Union européenne), pour la mesure d’usage.\nChez Apple, Google ou Facebook, uniquement pour la connexion choisie."
+        },
+        {
+          "title": "Durée et suppression",
+          "body": "Les données du compte restent tant que le compte existe. Dans Réglages, vous pouvez supprimer le compte : les données Aflaha liées à ce compte sont effacées du serveur. La suppression du compte chez Apple, Google ou Facebook se fait auprès de ces services. Vous pouvez aussi retirer l’accès à la position et aux notifications dans les réglages du téléphone.\n\nSur ce site, le choix de mesure d’audience reste dans le navigateur jusqu’à ce que vous le changiez ou effaciez les données du site."
+        },
+        {
+          "title": "Enfants",
+          "body": "Aflaha n’est pas destinée aux enfants de moins de 13 ans, et nous ne cherchons pas à collecter leurs données."
+        },
+        {
+          "title": "Contact",
+          "body": "Pour une question sur vos données, une demande d’accès ou de suppression : katakeynii@gmail.com."
+        }
+      ]
+    },
+    "terms": {
+      "title": "Conditions d’utilisation",
+      "intro": "En utilisant Aflaha, l’application ou ce site, vous acceptez ces conditions. Si vous n’êtes pas d’accord, n’utilisez pas le service.",
+      "sections": [
+        {
+          "title": "Le service",
+          "body": "Aflaha aide à suivre les cinq prières, les séries, le jeûne et, lorsque la fonction est ouverte, les Trésors de la réussite. Les heures de prière sont calculées à partir de la position ou, à défaut, de Dakar. Elles sont fournies comme aide pratique. Elles ne remplacent pas l’horaire de votre mosquée ni l’avis d’une personne compétente."
+        },
+        {
+          "title": "Compte",
+          "body": "L’application demande une connexion avec Apple, Google ou Facebook. Vous êtes responsable de l’accès à ce compte. Vous pouvez supprimer le compte depuis Réglages dans l’application."
+        },
+        {
+          "title": "Usage autorisé",
+          "body": "Vous utilisez Aflaha pour votre suivi personnel. Il est interdit de tenter d’accéder aux données d’un autre compte, de perturber le service, ou d’en extraire le contenu de façon automatisée sans autorisation."
+        },
+        {
+          "title": "Contenu et rappels",
+          "body": "Les rappels, défis et textes proposés dans l’application sont une aide. Vous restez libre de prier, de jeûner et d’organiser votre pratique. Aflaha ne publie rien en votre nom sur les réseaux sociaux."
+        },
+        {
+          "title": "Disponibilité",
+          "body": "Nous cherchons à garder l’application et le site disponibles. Une interruption, une erreur de calcul ou un retard de synchronisation peuvent arriver, notamment sans réseau. Les données déjà présentes sur le téléphone restent consultables hors ligne lorsque l’application le permet."
+        },
+        {
+          "title": "Stores",
+          "body": "Le téléchargement, les mises à jour et les paiements éventuels passent par l’App Store ou Google Play. Leurs conditions s’appliquent aussi à l’installation."
+        },
+        {
+          "title": "Propriété",
+          "body": "Le nom Aflaha, le site, l’application et leurs contenus restent notre propriété, sauf les marques Apple, Google et Facebook. Vous gardez la responsabilité des informations que vous saisissez."
+        },
+        {
+          "title": "Responsabilité",
+          "body": "Aflaha est fournie comme outil d’accompagnement. Dans les limites permises par la loi, nous ne sommes pas responsables d’une prière manquée, d’un horaire différent de celui de votre mosquée, ou d’une décision prise à partir de l’application."
+        },
+        {
+          "title": "Modifications",
+          "body": "Ces conditions peuvent être mises à jour. La date en tête de page indique la dernière version. Continuer à utiliser Aflaha après une mise à jour vaut acceptation des nouvelles conditions."
+        },
+        {
+          "title": "Contact",
+          "body": "Pour une question sur ces conditions : katakeynii@gmail.com."
+        }
+      ]
+    },
+    "support": {
+      "title": "Contact et assistance",
+      "intro": "Écrivez-nous pour une question sur l’application, le site, votre compte ou vos données. Nous répondons à l’adresse suivante.",
+      "sections": [
+        {
+          "title": "Compte et connexion",
+          "body": "Si la connexion Apple, Google ou Facebook échoue, indiquez le téléphone, le système et le message affiché. N’envoyez jamais de mot de passe."
+        },
+        {
+          "title": "Données et suppression",
+          "body": "Pour supprimer le compte, ouvrez Réglages dans l’application. Pour une demande d’accès, de correction ou de suppression de données, écrivez-nous depuis l’adresse liée au compte si possible."
+        },
+        {
+          "title": "Heures et rappels",
+          "body": "Si une heure semble incorrecte, vérifiez la position autorisée, la ville affichée et le fuseau du téléphone. Les horaires peuvent différer de ceux de la mosquée."
+        },
+        {
+          "title": "Ce site",
+          "body": "Pour un problème d’affichage, de langue ou de mesure d’audience, précisez le navigateur et la page concernée. Le choix de mesure se modifie depuis le pied de page."
+        }
+      ]
+    }
   }
 }
