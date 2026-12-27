@@ -1,8 +1,6 @@
 /**
  * Tout ce qui change sans toucher au code des composants.
- * Une valeur `null` n'affiche jamais de lien mort :
- * - store à `null` : le bouton devient « Bientôt disponible » ;
- * - lien à `null` : il disparaît du pied de page.
+ * Un store à `null` affiche « Bientôt disponible », sans lien mort.
  */
 export type StoreId = 'appStore' | 'googlePlay';
 
@@ -13,17 +11,18 @@ export const stores: Record<StoreId, { name: string; url: string | null }> = {
   googlePlay: { name: 'Google Play', url: null },
 };
 
-export const links: Record<'privacy' | 'terms' | 'support', string | null> = {
-  privacy: null,
-  terms: null,
-  // ex. mailto:assistance@…
-  support: null,
-};
-
 const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') || null;
 
 /** L'adresse réelle du site, ou `null` tant qu'elle n'est pas configurée. */
 export const publicUrl = configuredUrl;
 export const siteUrl = configuredUrl ?? 'http://localhost:3100';
 
-export const mixpanelToken = process.env.NEXT_PUBLIC_MIXPANEL_TOKEN || null;
+/**
+ * Jeton Mixpanel du site vitrine, distinct de l'application.
+ * `NEXT_PUBLIC_MIXPANEL_TOKEN` le remplace s'il est défini.
+ * À remplacer par le jeton du projet web dès qu'il est créé.
+ */
+export const DEFAULT_MIXPANEL_TOKEN = 'bf57e92cda8a27a0473593ee03bc326c';
+
+const configuredMixpanel = process.env.NEXT_PUBLIC_MIXPANEL_TOKEN?.trim() || null;
+export const mixpanelToken = configuredMixpanel ?? DEFAULT_MIXPANEL_TOKEN;

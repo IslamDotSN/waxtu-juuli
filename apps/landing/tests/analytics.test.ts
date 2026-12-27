@@ -11,7 +11,7 @@ vi.mock('mixpanel-browser', () => ({ default: mixpanel }));
 
 async function load(options: { token?: string; gpc?: boolean } = {}) {
   vi.resetModules();
-  vi.stubEnv('NEXT_PUBLIC_MIXPANEL_TOKEN', options.token ?? 'jeton');
+  vi.stubEnv('NEXT_PUBLIC_MIXPANEL_TOKEN', options.token ?? '');
   const store = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
   vi.stubGlobal('navigator', { globalPrivacyControl: options.gpc });
@@ -53,11 +53,21 @@ describe('mesure d’audience', () => {
     expect(mixpanel.track).not.toHaveBeenCalled();
   });
 
-  it('respecte Global Privacy Control et l’absence de jeton', async () => {
+  it('respecte Global Privacy Control', async () => {
     const gpc = await load({ gpc: true });
     await gpc.startAnalytics();
-    const none = await load({ token: '' });
-    await none.setConsent('granted');
     expect(mixpanel.init).not.toHaveBeenCalled();
+  });
+
+  it('utilise le jeton par défaut du site si la variable est vide', async () => {
+    const a = await load({ token: '' });
+    await a.setConsent('granted');
+    expect(mixpanel.init).toHaveBeenCalled();
+  });
+
+  it('préfère le jeton fourni par l’environnement', async () => {
+    const a = await load({ token: 'jeton-web' });
+    await a.setConsent('granted');
+    expect(mixpanel.init).toHaveBeenCalledWith('jeton-web', expect.any(Object));
   });
 });
