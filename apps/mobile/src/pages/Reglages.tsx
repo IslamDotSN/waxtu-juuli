@@ -2,10 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import MosqueSheet from '@/components/MosqueSheet';
 import TimeSheet from '@/components/TimeSheet';
 import { colors, fonts } from '@/constants/theme';
+import i18n, { APP_LANGUAGES, AppLanguage, detectDeviceLanguage, LANGUAGE_FLAGS } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { formatTime } from '@/lib/dates';
 import { apiAvailable } from '@/lib/api';
@@ -21,18 +23,12 @@ import { useNow } from '@/state/useNow';
 const BEFORE_CHOICES = [0, 5, 10, 15, 30];
 const BEFORE_PLANNED_CHOICES = [0, 5, 10];
 const LAST_CALL_CHOICES = [0, 10, 20, 30];
-const NAME_CHOICES: [NameMode, string][] = [
-  ['wolof', 'Wolof'],
-  ['arabe', 'Arabe'],
-  ['les_deux', 'Les deux'],
-];
-const GENDER_CHOICES: [Gender, string][] = [
-  ['m', 'Un homme'],
-  ['f', 'Une femme'],
-];
+const NAME_CHOICES: NameMode[] = ['wolof', 'arabe', 'les_deux'];
+const GENDER_CHOICES: Gender[] = ['m', 'f'];
 
 export default function Reglages() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { place, settings, updateSettings, refreshLocation } = usePrayer();
   const auth = useAuth();
   const now = useNow(60_000);
@@ -54,6 +50,7 @@ export default function Reglages() {
   const editingWindow = windows.find((w) => w.id === editing);
   const reminders = settings.reminders;
   const names = settings.names;
+  const language = settings.language ?? detectDeviceLanguage();
 
   const setReminders = (patch: Partial<ReminderSettings>) => {
     const key = Object.keys(patch)[0] ?? 'reminders';
@@ -66,10 +63,10 @@ export default function Reglages() {
   };
 
   const confirmDelete = () =>
-    Alert.alert('Supprimer ton compte ?', 'Tes séries et tes bilans seront effacés du serveur. On ne pourra pas les récupérer.', [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t('settings.deleteTitle'), t('settings.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Supprimer',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: () => {
           track('Account Delete Confirmed');
@@ -80,7 +77,7 @@ export default function Reglages() {
             })
             .catch(() => {
               track('Account Delete Failed');
-              Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
+              Alert.alert(t('settings.deleteFailed'), t('settings.deleteFailedBody'));
             });
         },
       },
@@ -107,13 +104,37 @@ export default function Reglages() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 32 }}>
-        <Text style={styles.h1}>Réglages</Text>
+        <Text style={styles.h1}>{t('settings.title')}</Text>
 
-        <Section title="Mes habitudes">
+        <Section title={t('settings.language')}>
+          <View style={[styles.row, styles.wrap]}>
+            {APP_LANGUAGES.map((code) => {
+              const on = language === code;
+              return (
+                <Pressable
+                  key={code}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(`language.${code}`)}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => {
+                    updateSettings({ language: code as AppLanguage });
+                    void i18n.changeLanguage(code);
+                  }}
+                  style={[styles.chip, styles.langChip, on && styles.chipOn]}>
+                  <Text style={styles.flag}>{LANGUAGE_FLAGS[code]}</Text>
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{t(`language.${code}`)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Section>
+        <Text style={styles.explain}>{t('settings.languageHint')}</Text>
+
+        <Section title={t('settings.habits')}>
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Suivre mon khushu</Text>
-              <Text style={styles.rowSub}>Un bilan de 3 notes après la prière</Text>
+              <Text style={styles.rowTitle}>{t('settings.trackKhushu')}</Text>
+              <Text style={styles.rowSub}>{t('settings.khushuSub')}</Text>
             </View>
             <Switch
               value={khushu.enabled}
@@ -149,25 +170,25 @@ export default function Reglages() {
             }}
             style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>{settings.gender === 'f' ? 'Prier en groupe' : 'Prier à la mosquée'}</Text>
+              <Text style={styles.rowTitle}>{settings.gender === 'f' ? t('settings.prayGroup') : t('settings.prayMosque')}</Text>
               <Text style={styles.rowSub}>
                 {settings.mosque.enabled
-                  ? `Objectif ${settings.mosque.weeklyGoal} par semaine`
+                  ? t('settings.weeklyGoal', { count: settings.mosque.weeklyGoal })
                   : settings.gender === 'f'
-                    ? 'Facultatif · à la maison ou à la mosquée'
-                    : 'Désactivé'}
+                    ? t('settings.optionalGroup')
+                    : t('settings.disabled')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         </Section>
 
-        <Section title="Je suis">
+        <Section title={t('settings.iAm')}>
           <View style={styles.row}>
             <View style={styles.segment}>
-              {GENDER_CHOICES.map(([g, label]) => (
+              {GENDER_CHOICES.map((g) => (
                 <Pressable
-                  key={label}
+                  key={g}
                   accessibilityRole="button"
                   accessibilityState={{ selected: settings.gender === g }}
                   onPress={() => {
@@ -175,22 +196,24 @@ export default function Reglages() {
                     updateSettings({ gender: g });
                   }}
                   style={[styles.segmentItem, settings.gender === g && styles.segmentActive]}>
-                  <Text style={[styles.segmentText, settings.gender === g && styles.segmentTextActive]}>{label}</Text>
+                  <Text style={[styles.segmentText, settings.gender === g && styles.segmentTextActive]}>
+                    {g === 'm' ? t('settings.man') : t('settings.woman')}
+                  </Text>
                 </Pressable>
               ))}
             </View>
           </View>
         </Section>
-        <Text style={styles.explain}>Sert à adapter la partie mosquée, et à proposer la dispense seulement aux femmes.</Text>
+        <Text style={styles.explain}>{t('settings.genderHint')}</Text>
 
-        <Section title="Mes heures de prière">
+        <Section title={t('settings.prayerTimes')}>
           {windows.map((w, i) => {
             const { at, proposed } = plannedTime(w, settings.plannedTimes);
             return (
               <Pressable
                 key={w.id}
                 accessibilityRole="button"
-                accessibilityHint="Choisir mon heure"
+                accessibilityHint={t('settings.chooseTime')}
                 onPress={() => {
                   track('Planned Time Opened', { prayer: w.id });
                   setEditing(w.id);
@@ -199,25 +222,22 @@ export default function Reglages() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle}>{prayerName(w.id, names)}</Text>
                   <Text style={styles.rowSub}>
-                    Plage {formatTime(w.start)} – {formatTime(w.end)}
+                    {t('settings.window', { start: formatTime(w.start), end: formatTime(w.end) })}
                   </Text>
                 </View>
-                {proposed ? <Text style={styles.tag}>proposée</Text> : null}
+                {proposed ? <Text style={styles.tag}>{t('settings.proposed')}</Text> : null}
                 <Text style={styles.time}>{formatTime(at)}</Text>
                 <Ionicons name="chevron-forward" size={18} color={colors.muted} />
               </Pressable>
             );
           })}
         </Section>
-        <Text style={styles.explain}>
-          Choisis à quelle heure tu veux prier chaque prière. Tu reçois un rappel à cette heure. Par défaut, on
-          propose 15 minutes après l’entrée. Prier n’importe quand dans la plage compte toujours à l’heure.
-        </Text>
+        <Text style={styles.explain}>{t('settings.timesHint')}</Text>
 
-        <Section title="Rappels">
+        <Section title={t('settings.reminders')}>
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Avant l’entrée</Text>
+              <Text style={styles.rowTitle}>{t('settings.beforeEntry')}</Text>
               <Choices
                 values={BEFORE_CHOICES}
                 selected={reminders.beforeMinutes ?? 0}
@@ -227,8 +247,8 @@ export default function Reglages() {
           </View>
           <View style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>À l’entrée de la plage</Text>
-              <Text style={styles.rowSub}>Seulement si la prière n’est pas encore cochée</Text>
+              <Text style={styles.rowTitle}>{t('settings.atEntry')}</Text>
+              <Text style={styles.rowSub}>{t('settings.ifNotMarked')}</Text>
             </View>
             <Switch
               value={reminders.atEntry}
@@ -238,8 +258,8 @@ export default function Reglages() {
           </View>
           <View style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Avant mon heure de prière</Text>
-              <Text style={styles.rowSub}>5 ou 10 minutes avant l’heure choisie ou proposée</Text>
+              <Text style={styles.rowTitle}>{t('settings.beforePlanned')}</Text>
+              <Text style={styles.rowSub}>{t('settings.beforePlannedSub')}</Text>
               <Choices
                 values={BEFORE_PLANNED_CHOICES}
                 selected={reminders.beforePlannedMinutes ?? 0}
@@ -249,8 +269,8 @@ export default function Reglages() {
           </View>
           <View style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>À mon heure de prière</Text>
-              <Text style={styles.rowSub}>Seulement si la prière n’est pas encore cochée</Text>
+              <Text style={styles.rowTitle}>{t('settings.atPlanned')}</Text>
+              <Text style={styles.rowSub}>{t('settings.ifNotMarked')}</Text>
             </View>
             <Switch
               value={reminders.atPlanned}
@@ -260,8 +280,8 @@ export default function Reglages() {
           </View>
           <View style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Pendant la plage</Text>
-              <Text style={styles.rowSub}>Au milieu, si la prière n’est pas encore cochée</Text>
+              <Text style={styles.rowTitle}>{t('settings.during')}</Text>
+              <Text style={styles.rowSub}>{t('settings.duringSub')}</Text>
             </View>
             <Switch
               value={reminders.during}
@@ -271,8 +291,8 @@ export default function Reglages() {
           </View>
           <View style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Dernier rappel avant la fin</Text>
-              <Text style={styles.rowSub}>Si la prière n’est pas cochée</Text>
+              <Text style={styles.rowTitle}>{t('settings.lastCall')}</Text>
+              <Text style={styles.rowSub}>{t('settings.lastCallSub')}</Text>
               <Choices
                 values={LAST_CALL_CHOICES}
                 selected={reminders.lastCallMinutes ?? 0}
@@ -293,7 +313,7 @@ export default function Reglages() {
           </View>
         </Section>
 
-        <Section title="Prières avec rappels">
+        <Section title={t('settings.prayersWithReminders')}>
           <View style={[styles.row, styles.wrap]}>
             {PRAYER_IDS.map((id) => {
               const on = !reminders.muted.includes(id);
@@ -311,32 +331,32 @@ export default function Reglages() {
           </View>
         </Section>
 
-        <Section title="Calcul des heures">
+        <Section title={t('settings.calculation')}>
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Position</Text>
+              <Text style={styles.rowTitle}>{t('settings.position')}</Text>
               <Text style={styles.rowSub}>
                 {locating === 'refused'
-                  ? 'Position refusée. Autorise-la dans les réglages du téléphone.'
+                  ? t('settings.locationRefused')
                   : (place.city ?? `${place.latitude.toFixed(2)}, ${place.longitude.toFixed(2)}`)}
               </Text>
             </View>
             <Pressable onPress={locate} disabled={locating === 'busy'} style={styles.linkBtn}>
-              <Text style={styles.link}>{locating === 'busy' ? '…' : 'Mettre à jour'}</Text>
+              <Text style={styles.link}>{locating === 'busy' ? '…' : t('common.update')}</Text>
             </Pressable>
           </View>
           <View style={[styles.row, styles.rowBorder]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Méthode</Text>
-              <Text style={styles.rowSub}>Ligue islamique mondiale</Text>
+              <Text style={styles.rowTitle}>{t('settings.method')}</Text>
+              <Text style={styles.rowSub}>{t('settings.methodValue')}</Text>
             </View>
           </View>
         </Section>
 
-        <Section title="Noms des prières">
+        <Section title={t('settings.prayerNames')}>
           <View style={styles.row}>
             <View style={styles.segment}>
-              {NAME_CHOICES.map(([mode, label]) => (
+              {NAME_CHOICES.map((mode) => (
                 <Pressable
                   key={mode}
                   accessibilityRole="button"
@@ -346,31 +366,33 @@ export default function Reglages() {
                     updateSettings({ names: mode });
                   }}
                   style={[styles.segmentItem, names === mode && styles.segmentActive]}>
-                  <Text style={[styles.segmentText, names === mode && styles.segmentTextActive]}>{label}</Text>
+                  <Text style={[styles.segmentText, names === mode && styles.segmentTextActive]}>
+                    {mode === 'wolof' ? t('settings.wolof') : mode === 'arabe' ? t('settings.arabic') : t('settings.both')}
+                  </Text>
                 </Pressable>
               ))}
             </View>
           </View>
         </Section>
 
-        <Section title="Compte">
+        <Section title={t('settings.account')}>
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Connecté</Text>
-              <Text style={styles.rowSub}>{auth.session?.user.email ?? 'Compte Aflaha'}</Text>
+              <Text style={styles.rowTitle}>{t('settings.signedIn')}</Text>
+              <Text style={styles.rowSub}>{auth.session?.user.email ?? t('settings.defaultAccount')}</Text>
             </View>
             <Pressable onPress={() => auth.signOut().catch(() => undefined)} style={styles.linkBtn}>
-              <Text style={styles.link}>Se déconnecter</Text>
+              <Text style={styles.link}>{t('settings.signOut')}</Text>
             </Pressable>
           </View>
           {auth.session && apiAvailable ? (
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>Supprimer mon compte</Text>
-                <Text style={styles.rowSub}>Efface tes séries et tes bilans du serveur. Ce téléphone les garde.</Text>
+                <Text style={styles.rowTitle}>{t('settings.deleteAccount')}</Text>
+                <Text style={styles.rowSub}>{t('settings.deleteAccountSub')}</Text>
               </View>
               <Pressable onPress={confirmDelete} style={styles.linkBtn}>
-                <Text style={styles.link}>Supprimer</Text>
+                <Text style={styles.link}>{t('common.delete')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -408,6 +430,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Choices({ values, selected, onSelect }: { values: number[]; selected: number; onSelect: (v: number) => void }) {
+  const { t } = useTranslation();
   return (
     <View style={[styles.wrap, { marginTop: 8 }]}>
       {values.map((v) => {
@@ -419,7 +442,7 @@ function Choices({ values, selected, onSelect }: { values: number[]; selected: n
             accessibilityState={{ selected: on }}
             onPress={() => onSelect(v)}
             style={[styles.chip, on && styles.chipOn]}>
-            <Text style={[styles.chipText, on && styles.chipTextOn]}>{v === 0 ? 'Non' : `${v} min`}</Text>
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>{v === 0 ? t('common.no') : t('common.minutes', { count: v })}</Text>
           </Pressable>
         );
       })}
@@ -442,6 +465,8 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: colors.chip },
   chipOn: { backgroundColor: colors.green },
+  langChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  flag: { fontSize: 16, lineHeight: 20 },
   chipText: { fontFamily: fonts.body, fontSize: 15, color: colors.text },
   chipTextOn: { color: '#fff' },
   linkBtn: { paddingVertical: 6, paddingLeft: 8 },

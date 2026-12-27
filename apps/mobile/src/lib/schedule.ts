@@ -152,7 +152,7 @@ function key(c: { y: number; m: number; d: number }): string {
 
 /** Heure HH:MM:SS de `instant` dans `timeZone`. */
 export function formatClock(instant: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat('en-GB', {
     timeZone,
     hour: '2-digit',
     minute: '2-digit',

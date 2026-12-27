@@ -5,6 +5,7 @@ Monorepo de l'app Aflaha : l'app mobile et l'API qui garde les données de chaqu
 ```
 apps/mobile/   app Expo (iOS, Android) : voir apps/mobile/README.md
 apps/admin/    back-office des Trésors de la réussite
+apps/landing/  site vitrine (Next.js statique) : voir apps/landing/README.md
 backend/       API Java 21, Spring Boot 4, Flyway, PostgreSQL
 ```
 

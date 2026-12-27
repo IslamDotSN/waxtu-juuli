@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
-import { CHALLENGES } from '@/lib/content';
+import { challenges } from '@/lib/content';
 import { dayKey } from '@/lib/dates';
 import { usePrayer } from '@/state/PrayerContext';
 
@@ -11,6 +12,7 @@ import Sheet from './Sheet';
 
 /** Choisir une seule pratique à essayer pendant 7 jours, à partir d'aujourd'hui. */
 export default function ChallengeSheet({ today, onClose }: { today: Date; onClose: () => void }) {
+  const { t } = useTranslation();
   const { settings, updateSettings } = usePrayer();
   const [picked, setPicked] = useState(settings.challenge?.id ?? null);
 
@@ -25,11 +27,11 @@ export default function ChallengeSheet({ today, onClose }: { today: Date; onClos
   return (
     <Sheet
       visible
-      title="Ton défi de la semaine"
-      subtitle="Une seule pratique, pendant 7 jours. À la fin, tu verras si ta concentration a changé."
+      title={t('challenge.title')}
+      subtitle={t('challenge.subtitle')}
       onClose={onClose}>
       <View style={styles.list}>
-        {CHALLENGES.map((c) => {
+        {challenges().map((c) => {
           const on = picked === c.id;
           return (
             <Pressable
@@ -52,7 +54,7 @@ export default function ChallengeSheet({ today, onClose }: { today: Date; onClos
         disabled={!picked}
         onPress={start}
         style={[styles.primary, !picked && { opacity: 0.4 }]}>
-        <Text style={styles.primaryText}>{settings.challenge ? 'Enregistrer' : 'Commencer aujourd’hui'}</Text>
+        <Text style={styles.primaryText}>{settings.challenge ? t('common.save') : t('challenge.startToday')}</Text>
       </Pressable>
       {settings.challenge ? (
         <Pressable
@@ -63,7 +65,7 @@ export default function ChallengeSheet({ today, onClose }: { today: Date; onClos
             onClose();
           }}
           style={styles.secondary}>
-          <Text style={styles.secondaryText}>Arrêter le défi</Text>
+          <Text style={styles.secondaryText}>{t('challenge.stop')}</Text>
         </Pressable>
       ) : null}
     </Sheet>

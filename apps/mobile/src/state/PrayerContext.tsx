@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { AppLanguage, isAppLanguage } from '@/i18n';
 import {
   DEFAULT_KHUSHU,
   DEFAULT_MOSQUE,
@@ -45,6 +46,8 @@ export type AppSettings = {
   mosque: MosqueSettings;
   /** Défi de khushu en cours, avec son premier jour (AAAA-MM-JJ). */
   challenge: { id: string; start: string } | null;
+  /** Langue choisie, ou null pour suivre celle du téléphone. */
+  language: AppLanguage | null;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -59,6 +62,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   khushu: DEFAULT_KHUSHU,
   mosque: DEFAULT_MOSQUE,
   challenge: null,
+  language: null,
 };
 
 type PrayerContextValue = {
@@ -86,6 +90,7 @@ function mergeSettings(saved: Partial<AppSettings>): AppSettings {
     reminders: { ...DEFAULT_REMINDERS, ...saved.reminders },
     khushu: { ...DEFAULT_KHUSHU, ...saved.khushu },
     mosque: { ...DEFAULT_MOSQUE, ...saved.mosque },
+    language: isAppLanguage(saved.language) ? saved.language : null,
   };
 }
 

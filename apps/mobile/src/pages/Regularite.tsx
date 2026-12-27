@@ -2,10 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import KhushuView from '@/components/KhushuView';
 import MosqueView from '@/components/MosqueView';
 import { colors, fonts } from '@/constants/theme';
+import { formatDate, weekdayLetters } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { dayKey } from '@/lib/dates';
 import { PRAYER_IDS, prayerDay } from '@/lib/prayers';
@@ -25,8 +27,6 @@ import { useNow } from '@/state/useNow';
 type Mode = 'complete' | 'regular';
 type Cell = 'ok' | 'grace' | 'late' | 'missed' | 'excused' | 'empty' | 'future' | 'today';
 
-const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
 /** Couleur d'un jour du calendrier. */
 function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: Mode, grace: Set<string>): Cell {
   if (key > todayKey) return 'future';
@@ -42,31 +42,28 @@ function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: M
 
 type Tab = 'series' | 'khushu' | 'mosque';
 
-const TABS: [Tab, string][] = [
-  ['series', 'Séries'],
-  ['khushu', 'Khushu'],
-  ['mosque', 'Mosquée'],
-];
+const TABS: Tab[] = ['series', 'khushu', 'mosque'];
 
 /** Trois onglets : les séries des 5 prières, le suivi du khushu et la prière à la mosquée. */
 export default function Regularite() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('series');
   const header = (
     <View style={{ paddingTop: insets.top + 16 }}>
-      <Text style={styles.h1}>Ma régularité</Text>
+      <Text style={styles.h1}>{t('regularity.title')}</Text>
       <View style={styles.segment} accessibilityRole="tablist">
-        {TABS.map(([t, label]) => (
+        {TABS.map((item) => (
           <Pressable
-            key={t}
+            key={item}
             accessibilityRole="tab"
-            accessibilityState={{ selected: tab === t }}
+            accessibilityState={{ selected: tab === item }}
             onPress={() => {
-              if (t !== tab) track('Regularite Tab Viewed', { tab: t });
-              setTab(t);
+              if (item !== tab) track('Regularite Tab Viewed', { tab: item });
+              setTab(item);
             }}
-            style={[styles.segmentItem, tab === t && styles.segmentActive]}>
-            <Text style={[styles.segmentText, tab === t && styles.segmentTextActive]}>{label}</Text>
+            style={[styles.segmentItem, tab === item && styles.segmentActive]}>
+            <Text style={[styles.segmentText, tab === item && styles.segmentTextActive]}>{t(`regularity.${item}`)}</Text>
           </Pressable>
         ))}
       </View>
@@ -78,6 +75,7 @@ export default function Regularite() {
 }
 
 function Series({ header }: { header: ReactNode }) {
+  const { t } = useTranslation();
   const { place, log } = usePrayer();
   const now = useNow(60_000);
   const [mode, setMode] = useState<Mode>('complete');
@@ -105,8 +103,8 @@ function Series({ header }: { header: ReactNode }) {
       <View style={[styles.segment, styles.subSegment]}>
         {(
           [
-            ['complete', '5 sur 5'],
-            ['regular', 'Toutes à l’heure'],
+            ['complete', t('regularity.fiveOfFive')],
+            ['regular', t('regularity.allOnTime')],
           ] as const
         ).map(([m, label]) => (
           <Pressable
@@ -128,15 +126,15 @@ function Series({ header }: { header: ReactNode }) {
           <Ionicons name="flame" size={44} color={colors.gold} />
           <View style={{ flex: 1 }}>
             <Text style={styles.streakValue}>
-              {streak} {streak > 1 ? 'jours' : 'jour'}
+              {t('common.day', { count: streak })}
             </Text>
             <Text style={styles.muted}>
-              {mode === 'complete' ? 'Les 5 prières chaque jour' : 'Les 5 prières dans leur temps'}
+              {mode === 'complete' ? t('regularity.fiveEachDay') : t('regularity.fiveInTime')}
             </Text>
           </View>
           <View style={styles.record}>
             <Text style={styles.recordValue}>{best}</Text>
-            <Text style={styles.recordLabel}>Record</Text>
+            <Text style={styles.recordLabel}>{t('regularity.record')}</Text>
           </View>
         </View>
         <View style={styles.goals}>
@@ -153,14 +151,14 @@ function Series({ header }: { header: ReactNode }) {
 
       <View style={styles.card}>
         <View style={styles.monthNav}>
-          <Pressable accessibilityLabel="Mois précédent" onPress={() => setMonthOffset(monthOffset - 1)} style={styles.navBtn}>
+          <Pressable accessibilityLabel={t('calendar.prevMonth')} onPress={() => setMonthOffset(monthOffset - 1)} style={styles.navBtn}>
             <Ionicons name="chevron-back" size={20} color={colors.text} />
           </Pressable>
           <Text style={styles.monthTitle}>
-            {month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}
+            {formatDate(month, { month: 'long', year: 'numeric' })}
           </Text>
           <Pressable
-            accessibilityLabel="Mois suivant"
+            accessibilityLabel={t('calendar.nextMonth')}
             disabled={monthOffset >= 0}
             onPress={() => setMonthOffset(monthOffset + 1)}
             style={styles.navBtn}>
@@ -168,7 +166,7 @@ function Series({ header }: { header: ReactNode }) {
           </Pressable>
         </View>
         <View style={styles.grid}>
-          {WEEKDAYS.map((d, i) => (
+          {weekdayLetters().map((d, i) => (
             <Text key={`w${i}`} style={[styles.cellBox, styles.weekday]}>
               {d}
             </Text>
@@ -196,20 +194,15 @@ function Series({ header }: { header: ReactNode }) {
           })}
         </View>
         <View style={styles.legend}>
-          <Legend style={CELL_STYLE.ok} label="Toutes faites" />
-          <Legend style={CELL_STYLE.late} label="Avec un retard" />
-          <Legend style={CELL_STYLE.grace} label="Jour de grâce" />
-          <Legend style={CELL_STYLE.excused} label="Dispensée" />
-          <Legend style={CELL_STYLE.missed} label="Série cassée" />
+          <Legend style={CELL_STYLE.ok} label={t('regularity.allDone')} />
+          <Legend style={CELL_STYLE.late} label={t('regularity.withLate')} />
+          <Legend style={CELL_STYLE.excused} label={t('regularity.excused')} />
+          <Legend style={CELL_STYLE.missed} label={t('regularity.broken')} />
         </View>
       </View>
 
       <Text style={styles.rules}>
-        « 5 sur 5 » : les 5 prières faites chaque jour, même en retard. « Toutes à l’heure » : aucune prière
-        manquée, et moins de {LATE_LIMIT_PER_DAY} prières en retard dans la journée. Un jour de grâce empêche la
-        série de repartir de zéro, sans l’allonger. Il ne remplace pas la prière : elle se rattrape dès qu’on
-        s’en souvient. Une journée dispensée met la série en pause, sans la casser. Un oubli ? Sur l’accueil, reviens
-        sur les jours précédents (jusqu’à 7 jours).
+        {t('regularity.rules', { late: LATE_LIMIT_PER_DAY })}
       </Text>
     </ScrollView>
   );

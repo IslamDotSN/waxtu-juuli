@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import ChestProgressCard from '@/components/ChestProgressCard';
 import TreasureChestModel from '@/components/TreasureChestModel';
@@ -24,6 +25,7 @@ export default function OuvrirCadeau() {
 }
 
 function OuvrirCadeauScreen({ id }: { id: string }) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { place } = usePrayer();
@@ -136,10 +138,10 @@ function OuvrirCadeauScreen({ id }: { id: string }) {
       style={styles.page}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={24} color={colors.greenDark} />
         </Pressable>
-        <Text style={styles.headerTitle}>{gift ? 'Nouveau cadeau' : 'Un cadeau t’attend'}</Text>
+        <Text style={styles.headerTitle}>{gift ? t('treasures.newGift') : t('treasures.waiting')}</Text>
         <View style={styles.iconBtn} />
       </View>
 
@@ -149,22 +151,20 @@ function OuvrirCadeauScreen({ id }: { id: string }) {
 
       {!ready ? null : !gift ? (
         <View style={styles.closed}>
-          <Text style={styles.closedTitle}>Ouvre-le quand tu es prêt</Text>
-          <Text style={styles.lead}>Son contenu reste secret jusqu’à l’ouverture.</Text>
+          <Text style={styles.closedTitle}>{t('treasures.openWhenReady')}</Text>
+          <Text style={styles.lead}>{t('treasures.secret')}</Text>
           <Pressable accessibilityRole="button" disabled={busy} onPress={open} style={styles.primary}>
-            <Text style={styles.primaryText}>{busy ? 'Ouverture…' : 'Ouvrir le cadeau'}</Text>
+            <Text style={styles.primaryText}>{busy ? t('treasures.opening') : t('treasures.open')}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.later}>
-            <Text style={styles.laterText}>Plus tard</Text>
+            <Text style={styles.laterText}>{t('common.later')}</Text>
           </Pressable>
         </View>
       ) : (
         <Animated.View style={{ opacity: appear, transform: [{ translateY: rise }] }}>
           <View style={styles.badge}>
             <Ionicons name="checkmark-circle" size={16} color={colors.gold} />
-            <Text style={styles.badgeText}>
-              {cycleDays} JOUR{cycleDays > 1 ? 'S' : ''} DE CONSTANCE
-            </Text>
+            <Text style={styles.badgeText}>{t('treasures.constancy', { count: cycleDays })}</Text>
           </View>
           <Text style={styles.title}>{gift.title}</Text>
           {reading?.chestDescription ? <Text style={styles.lead}>{reading.chestDescription}</Text> : null}
@@ -177,11 +177,11 @@ function OuvrirCadeauScreen({ id }: { id: string }) {
             accessibilityRole="button"
             onPress={() => router.replace(`/rappel/${id}`)}
             style={styles.primary}>
-            <Text style={styles.primaryText}>Découvrir le rappel</Text>
+            <Text style={styles.primaryText}>{t('treasures.discover')}</Text>
             <Ionicons name="chevron-forward" size={18} color="#fff" />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.later}>
-            <Text style={styles.laterText}>Plus tard</Text>
+            <Text style={styles.laterText}>{t('common.later')}</Text>
           </Pressable>
         </Animated.View>
       )}

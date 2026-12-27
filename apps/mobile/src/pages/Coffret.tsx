@@ -4,6 +4,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -13,6 +14,7 @@ import { useFeatureFlags } from '@/lib/featureFlags';
 import { useTreasureFeature } from '@/lib/useTreasureFeature';
 
 export default function Coffret() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -39,10 +41,10 @@ export default function Coffret() {
       style={styles.page}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 }}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={24} color={colors.greenDark} />
         </Pressable>
-        <Text style={styles.headerTitle}>Mes trésors</Text>
+        <Text style={styles.headerTitle}>{t('treasures.collection')}</Text>
         <View style={styles.iconBtn} />
       </View>
 
@@ -57,7 +59,7 @@ export default function Coffret() {
       ) : null}
       <Text style={styles.desc}>{chest.description}</Text>
       <Text style={styles.meta}>
-        {chest.completed ? 'Coffret complété' : `${chest.owned} cadeau${chest.owned > 1 ? 'x' : ''} sur ${chest.total}`}
+        {chest.completed ? t('treasures.completed') : t('treasures.giftsOf', { count: chest.owned, owned: chest.owned, total: chest.total })}
       </Text>
       <View style={styles.dots}>
         {Array.from({ length: Math.max(chest.total, 1) }, (_, slot) => (
@@ -67,12 +69,12 @@ export default function Coffret() {
 
       {chest.completed && chest.completionContent ? (
         <View style={styles.synth}>
-          <Text style={styles.synthTitle}>Rappel complet</Text>
+          <Text style={styles.synthTitle}>{t('treasures.fullReminder')}</Text>
           <Text style={styles.synthText}>{chest.completionContent}</Text>
         </View>
       ) : null}
 
-      <Text style={styles.section}>Les cadeaux</Text>
+      <Text style={styles.section}>{t('treasures.giftsSection')}</Text>
       {gifts.map((g) => (
         <GiftRow key={g.id} gift={g} onPress={() => router.push(g.opened ? `/rappel/${g.id}` : `/cadeau/${g.id}`)} />
       ))}
@@ -81,11 +83,12 @@ export default function Coffret() {
 }
 
 function GiftRow({ gift, onPress }: { gift: TreasureGiftCard; onPress: () => void }) {
+  const { t } = useTranslation();
   if (gift.locked) {
     return (
       <View style={[styles.gift, styles.giftLocked]}>
         <Ionicons name="lock-closed-outline" size={22} color={colors.muted} />
-        <Text style={styles.lockedText}>Cadeau encore voilé</Text>
+        <Text style={styles.lockedText}>{t('treasures.locked')}</Text>
       </View>
     );
   }
@@ -93,7 +96,7 @@ function GiftRow({ gift, onPress }: { gift: TreasureGiftCard; onPress: () => voi
     return (
       <Pressable accessibilityRole="button" onPress={onPress} style={[styles.gift, styles.giftOpen]}>
         <Ionicons name="gift-outline" size={22} color="#b0893e" />
-        <Text style={styles.openText}>Cadeau à ouvrir</Text>
+        <Text style={styles.openText}>{t('treasures.ready')}</Text>
         <Ionicons name="chevron-forward" size={18} color="#b0893e" />
       </Pressable>
     );
@@ -103,7 +106,7 @@ function GiftRow({ gift, onPress }: { gift: TreasureGiftCard; onPress: () => voi
       <Ionicons name="book-outline" size={22} color={colors.greenDark} />
       <View style={{ flex: 1 }}>
         <Text style={styles.giftTitle}>{gift.title}</Text>
-        <Text style={styles.giftMeta}>Découvert</Text>
+        <Text style={styles.giftMeta}>{t('treasures.discovered')}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.greenDark} />
     </Pressable>

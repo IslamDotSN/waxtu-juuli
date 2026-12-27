@@ -14,6 +14,7 @@
       "bundleIdentifier": "app.aflaha",
       "supportsTablet": false,
       "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
         "NSLocationWhenInUseUsageDescription": "Aflaha utilise ta position pour calculer les heures de prière de ta ville.",
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -109,6 +110,12 @@
         }
       ]
     ],
+    "locales": {
+      "fr": "./locales/fr.json",
+      "en": "./locales/en.json",
+      "es": "./locales/es.json",
+      "id": "./locales/id.json"
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

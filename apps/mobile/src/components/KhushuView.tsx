@@ -1,9 +1,10 @@
 import { ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
-import { CHALLENGES } from '@/lib/content';
+import { challengeById } from '@/lib/content';
 import { addDays, fromDayKey } from '@/lib/dates';
 import {
   formatAverage,
@@ -21,14 +22,15 @@ import { usePrayer } from '@/state/PrayerContext';
 import { useNow } from '@/state/useNow';
 
 import ChallengeSheet from './ChallengeSheet';
-import { PHASE_LABEL } from './ReflectionSheet';
+import { phaseLabel } from './ReflectionSheet';
 
 const CHALLENGE_DAYS = 7;
 
-const AT_PHASE: Record<KhushuPhase, string> = { start: 'au début', middle: 'au milieu', end: 'à la fin' };
+const AT_PHASE: Record<KhushuPhase, string> = { start: 'reflection.atStart', middle: 'reflection.atMiddle', end: 'reflection.atEnd' };
 
 /** Onglet Khushu de la régularité : la prière type, chaque prière, et le défi de la semaine. */
 export default function KhushuView({ header }: { header: ReactNode }) {
+  const { t } = useTranslation();
   const { place, reflections, settings, updateSettings } = usePrayer();
   const now = useNow(60_000);
   const [choosing, setChoosing] = useState(false);
@@ -39,11 +41,8 @@ export default function KhushuView({ header }: { header: ReactNode }) {
       <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
         {header}
         <View style={styles.card}>
-          <Text style={styles.h2}>Suivre ton khushu</Text>
-          <Text style={styles.body}>
-            Après la prière, note ta concentration au début, au milieu et à la fin. Trois appuis, rien à écrire. Tu
-            verras ce qui t’aide à être présent.
-          </Text>
+          <Text style={styles.h2}>{t('khushu.enableTitle')}</Text>
+          <Text style={styles.body}>{t('khushu.enableBody')}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -51,9 +50,9 @@ export default function KhushuView({ header }: { header: ReactNode }) {
               updateSettings({ khushu: { ...settings.khushu, enabled: true } });
             }}
             style={styles.primary}>
-            <Text style={styles.primaryText}>Activer pour Fadjr et Guéwé</Text>
+            <Text style={styles.primaryText}>{t('khushu.enableCta')}</Text>
           </Pressable>
-          <Text style={styles.small}>Tu pourras choisir d’autres prières dans les réglages.</Text>
+          <Text style={styles.small}>{t('khushu.enableHint')}</Text>
         </View>
       </ScrollView>
     );
@@ -76,7 +75,7 @@ export default function KhushuView({ header }: { header: ReactNode }) {
     null,
   );
 
-  const challenge = settings.challenge ? CHALLENGES.find((c) => c.id === settings.challenge!.id) : undefined;
+  const challenge = settings.challenge ? challengeById(settings.challenge.id) : undefined;
   const start = settings.challenge ? fromDayKey(settings.challenge.start) : null;
   const elapsed = start ? Math.floor((today.getTime() - start.getTime()) / 86_400_000) + 1 : 0;
   const during = start ? khushuAverage(reflections, lastDays(today, Math.min(elapsed, CHALLENGE_DAYS))) : null;
@@ -89,18 +88,18 @@ export default function KhushuView({ header }: { header: ReactNode }) {
       <View style={[styles.card, styles.row]}>
         <View style={{ flex: 1 }}>
           <Text style={styles.big}>{streak}</Text>
-          <Text style={styles.small}>{streak > 1 ? 'jours de bilan d’affilée' : 'jour de bilan'}</Text>
+          <Text style={styles.small}>{streak > 1 ? t('khushu.streakMany') : t('khushu.streakOne')}</Text>
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.big}>{notedThisWeek}</Text>
-          <Text style={styles.small}>{notedThisWeek > 1 ? 'prières notées en 7 jours' : 'prière notée en 7 jours'}</Text>
+          <Text style={styles.small}>{notedThisWeek > 1 ? t('khushu.notedMany') : t('khushu.notedOne')}</Text>
         </View>
       </View>
 
       <View style={styles.card}>
         <View style={styles.titleRow}>
-          <Text style={styles.h2}>Ta prière type</Text>
-          <Text style={styles.small}>moyenne sur 5, 7 derniers jours</Text>
+          <Text style={styles.h2}>{t('khushu.typical')}</Text>
+          <Text style={styles.small}>{t('khushu.average7')}</Text>
         </View>
         {thisWeek ? (
           <>
@@ -115,25 +114,25 @@ export default function KhushuView({ header }: { header: ReactNode }) {
                       />
                     </View>
                     <Text style={styles.phaseValue}>{formatAverage(thisWeek[p])}</Text>
-                    <Text style={styles.phaseLabel}>{PHASE_LABEL[p]}</Text>
-                    {lastWeek ? <Text style={styles.small}>avant : {formatAverage(lastWeek[p])}</Text> : null}
+                    <Text style={styles.phaseLabel}>{phaseLabel(p, t)}</Text>
+                    {lastWeek ? <Text style={styles.small}>{t('khushu.before', { value: formatAverage(lastWeek[p]) })}</Text> : null}
                   </View>
                 );
               })}
             </View>
             <Text style={styles.body}>
-              C’est {AT_PHASE[weakestPhase(thisWeek)]} de la prière que tu décroches le plus.
+              {t('khushu.weakest', { phase: t(AT_PHASE[weakestPhase(thisWeek)]) })}
             </Text>
           </>
         ) : (
-          <Text style={styles.body}>Fais ton premier bilan après ta prochaine prière pour voir ta courbe ici.</Text>
+          <Text style={styles.body}>{t('khushu.firstReview')}</Text>
         )}
       </View>
 
       {perPrayer.length ? (
         <View style={styles.card}>
-          <Text style={styles.h2}>Par prière</Text>
-          <Text style={styles.small}>30 derniers jours</Text>
+          <Text style={styles.h2}>{t('khushu.byPrayer')}</Text>
+          <Text style={styles.small}>{t('khushu.last30')}</Text>
           <View style={{ gap: 10, marginTop: 10 }}>
             {perPrayer.map(({ id, avg }) => (
               <View key={id} style={styles.prayerRow}>
@@ -153,7 +152,7 @@ export default function KhushuView({ header }: { header: ReactNode }) {
           </View>
           {best && perPrayer.length > 1 ? (
             <Text style={[styles.small, { marginTop: 10 }]}>
-              C’est à {prayerName(best.id, settings.names)} que tu es le plus présent.
+              {t('khushu.mostPresent', { name: prayerName(best.id, settings.names) })}
             </Text>
           ) : null}
         </View>
@@ -164,9 +163,9 @@ export default function KhushuView({ header }: { header: ReactNode }) {
           <>
             <View style={styles.titleRow}>
               <Text style={styles.label}>
-                {elapsed > CHALLENGE_DAYS ? 'Défi terminé' : `Défi de la semaine · jour ${elapsed} sur ${CHALLENGE_DAYS}`}
+                {elapsed > CHALLENGE_DAYS ? t('khushu.challengeDone') : t('khushu.challengeDay', { day: elapsed, total: CHALLENGE_DAYS })}
               </Text>
-              <Text style={styles.label}>Changer</Text>
+              <Text style={styles.label}>{t('common.change')}</Text>
             </View>
             <Text style={styles.challenge}>{challenge.title}</Text>
             <View style={styles.days}>
@@ -176,20 +175,20 @@ export default function KhushuView({ header }: { header: ReactNode }) {
             </View>
             {before && during ? (
               <Text style={styles.small}>
-                Milieu de prière : {formatAverage(before.middle)} avant le défi, {formatAverage(during.middle)} depuis.
+                {t('khushu.challengeProgress', { before: formatAverage(before.middle), during: formatAverage(during.middle) })}
               </Text>
             ) : null}
           </>
         ) : (
           <>
-            <Text style={styles.h2}>Défi de la semaine</Text>
-            <Text style={styles.body}>Choisis une pratique à essayer 7 jours pour améliorer ta concentration.</Text>
-            <Text style={[styles.label, { marginTop: 8 }]}>Choisir un défi</Text>
+            <Text style={styles.h2}>{t('khushu.challengeTitle')}</Text>
+            <Text style={styles.body}>{t('khushu.challengeBody')}</Text>
+            <Text style={[styles.label, { marginTop: 8 }]}>{t('khushu.choose')}</Text>
           </>
         )}
       </Pressable>
 
-      <Text style={styles.note}>Tes notes restent sur ce téléphone. Elles sont un miroir pour toi, pas un score.</Text>
+      <Text style={styles.note}>{t('khushu.privacy')}</Text>
       {choosing ? <ChallengeSheet today={today} onClose={() => setChoosing(false)} /> : null}
     </ScrollView>
   );

@@ -1,21 +1,13 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
+import { formatDate, weekdayChips } from '@/i18n';
 import { dayKey, fromDayKey } from '@/lib/dates';
 import { FastPlan } from '@/lib/fasting';
 
 import Sheet from './Sheet';
-
-const WEEKDAYS: [number, string][] = [
-  [1, 'Lun'],
-  [2, 'Mar'],
-  [3, 'Mer'],
-  [4, 'Jeu'],
-  [5, 'Ven'],
-  [6, 'Sam'],
-  [0, 'Dim'],
-];
 
 type Props = {
   today: Date;
@@ -27,6 +19,8 @@ type Props = {
 
 /** Configure un jeûne hors Ramadan : jours de la semaine, ou un nombre de jours. */
 export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }: Props) {
+  const { t } = useTranslation();
+  const weekdaysLabels = weekdayChips();
   const todayKey = dayKey(today);
   const [kind, setKind] = useState<FastPlan['kind']>(plan?.kind ?? 'weekdays');
   const [weekdays, setWeekdays] = useState<number[]>(plan?.kind === 'weekdays' ? plan.weekdays : [1, 4]);
@@ -63,15 +57,15 @@ export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }:
   return (
     <Sheet
       visible
-      title="Mon jeûne"
-      subtitle="Hors Ramadan : des jours fixes, ou un nombre de jours à partir d’une date."
+      title={t('fasting.myFast')}
+      subtitle={t('fasting.planSubtitle')}
       onClose={onClose}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
         <View style={styles.segment}>
           {(
             [
-              ['weekdays', 'Jours de la semaine'],
-              ['count', 'Nombre de jours'],
+              ['weekdays', t('fasting.weekdays')],
+              ['count', t('fasting.dayCount')],
             ] as const
           ).map(([value, label]) => (
             <Pressable
@@ -87,9 +81,9 @@ export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }:
 
         {kind === 'weekdays' ? (
           <View style={styles.block}>
-            <Text style={styles.label}>Je jeûne</Text>
+            <Text style={styles.label}>{t('fasting.iFast')}</Text>
             <View style={styles.chips}>
-              {WEEKDAYS.map(([value, label]) => {
+              {weekdaysLabels.map(([value, label]) => {
                 const on = weekdays.includes(value);
                 return (
                   <Pressable
@@ -103,14 +97,14 @@ export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }:
                 );
               })}
             </View>
-            <DateRow label="À partir du" value={start} onPress={() => setPicking('start')} />
+            <DateRow label={t('fasting.fromDate')} value={start} onPress={() => setPicking('start')} />
             <View style={styles.chips}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: openEnded }}
                 onPress={() => setOpenEnded(true)}
                 style={[styles.chip, openEnded && styles.chipOn]}>
-                <Text style={[styles.chipText, openEnded && styles.chipTextOn]}>Sans date de fin</Text>
+                <Text style={[styles.chipText, openEnded && styles.chipTextOn]}>{t('fasting.noEnd')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -120,52 +114,52 @@ export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }:
                   if (!end) setEnd(start);
                 }}
                 style={[styles.chip, !openEnded && styles.chipOn]}>
-                <Text style={[styles.chipText, !openEnded && styles.chipTextOn]}>Jusqu’à une date</Text>
+                <Text style={[styles.chipText, !openEnded && styles.chipTextOn]}>{t('fasting.untilDate')}</Text>
               </Pressable>
             </View>
-            {!openEnded ? <DateRow label="Jusqu’au" value={end ?? start} onPress={() => setPicking('end')} /> : null}
+            {!openEnded ? <DateRow label={t('fasting.until')} value={end ?? start} onPress={() => setPicking('end')} /> : null}
           </View>
         ) : (
           <View style={styles.block}>
-            <DateRow label="À partir du" value={start} onPress={() => setPicking('start')} />
-            <Text style={styles.label}>Nombre de jours</Text>
+            <DateRow label={t('fasting.fromDate')} value={start} onPress={() => setPicking('start')} />
+            <Text style={styles.label}>{t('fasting.dayCount')}</Text>
             <View style={styles.stepper}>
-              <Pressable accessibilityLabel="Moins de jours" onPress={() => setDays(Math.max(1, days - 1))} style={styles.step}>
+              <Pressable accessibilityLabel={t('fasting.fewerDays')} onPress={() => setDays(Math.max(1, days - 1))} style={styles.step}>
                 <Text style={styles.stepText}>−</Text>
               </Pressable>
               <Text style={styles.stepValue}>{days}</Text>
-              <Pressable accessibilityLabel="Plus de jours" onPress={() => setDays(Math.min(366, days + 1))} style={styles.step}>
+              <Pressable accessibilityLabel={t('fasting.moreDays')} onPress={() => setDays(Math.min(366, days + 1))} style={styles.step}>
                 <Text style={styles.stepText}>+</Text>
               </Pressable>
             </View>
-            <Text style={styles.label}>Rythme</Text>
+            <Text style={styles.label}>{t('fasting.rhythm')}</Text>
             <View style={styles.chips}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: rhythm === 'consecutive' }}
                 onPress={() => setRhythm('consecutive')}
                 style={[styles.chip, rhythm === 'consecutive' && styles.chipOn]}>
-                <Text style={[styles.chipText, rhythm === 'consecutive' && styles.chipTextOn]}>Jours d’affilée</Text>
+                <Text style={[styles.chipText, rhythm === 'consecutive' && styles.chipTextOn]}>{t('fasting.consecutive')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: rhythm === 'alternate' }}
                 onPress={() => setRhythm('alternate')}
                 style={[styles.chip, rhythm === 'alternate' && styles.chipOn]}>
-                <Text style={[styles.chipText, rhythm === 'alternate' && styles.chipTextOn]}>Un jour sur deux</Text>
+                <Text style={[styles.chipText, rhythm === 'alternate' && styles.chipTextOn]}>{t('fasting.alternate')}</Text>
               </Pressable>
             </View>
-            <Text style={styles.hint}>Un jour sur deux, c’est le jeûne du prophète Daoud : un jour jeûné, un jour sans jeûne.</Text>
-            <Text style={styles.label}>Jours où je jeûne</Text>
+            <Text style={styles.hint}>{t('fasting.dawud')}</Text>
+            <Text style={styles.label}>{t('fasting.fastDays')}</Text>
             <View style={styles.chips}>
-              {WEEKDAYS.map(([value, label]) => {
+              {weekdaysLabels.map(([value, label]) => {
                 const on = fastWeekdays.includes(value);
                 return (
                   <Pressable
                     key={value}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${label} ${on ? 'jeûné' : 'sans jeûne'}`}
+                    accessibilityLabel={`${label} ${on ? t('fasting.fastedDay') : t('fasting.notFasted')}`}
                     onPress={() => setFastWeekdays(on ? fastWeekdays.filter((day) => day !== value) : [...fastWeekdays, value])}
                     style={[styles.chip, on && styles.chipOn]}>
                     <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
@@ -173,7 +167,7 @@ export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }:
                 );
               })}
             </View>
-            <Text style={styles.hint}>Touche un jour pour l’enlever si tu ne jeûnes pas ce jour-là. Le nombre de jours se prolonge jusqu’à atteindre le total.</Text>
+            <Text style={styles.hint}>{t('fasting.skipHint')}</Text>
           </View>
         )}
 
@@ -191,7 +185,7 @@ export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }:
         ) : null}
 
         <Pressable accessibilityRole="button" disabled={!valid} onPress={save} style={[styles.primary, !valid && { opacity: 0.4 }]}>
-          <Text style={styles.primaryText}>Enregistrer</Text>
+          <Text style={styles.primaryText}>{t('common.save')}</Text>
         </Pressable>
         {plan ? (
           <Pressable
@@ -201,7 +195,7 @@ export default function FastPlanSheet({ today, plan, onSave, onClear, onClose }:
               onClose();
             }}
             style={styles.secondary}>
-            <Text style={styles.secondaryText}>Arrêter ce jeûne</Text>
+            <Text style={styles.secondaryText}>{t('fasting.stop')}</Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -213,7 +207,7 @@ function DateRow({ label, value, onPress }: { label: string; value: string; onPr
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.dateRow}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.dateValue}>{fromDayKey(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+      <Text style={styles.dateValue}>{formatDate(fromDayKey(value), { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
     </Pressable>
   );
 }
@@ -234,7 +228,7 @@ function DayPicker({ value, onPick }: { value: string; onPick: (key: string) => 
         <Pressable onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1, 12))}>
           <Text style={styles.pickerNavText}>‹</Text>
         </Pressable>
-        <Text style={styles.pickerTitle}>{month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</Text>
+        <Text style={styles.pickerTitle}>{formatDate(month, { month: 'long', year: 'numeric' })}</Text>
         <Pressable onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1, 12))}>
           <Text style={styles.pickerNavText}>›</Text>
         </Pressable>

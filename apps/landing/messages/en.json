@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "title": "Aflaha, your daily prayer companion",
+    "description": "Keep up your five prayers, build consistency and strengthen your relationship with Allah, one day at a time.",
+    "ogLocale": "en_US"
+  },
+  "header": {
+    "download": "Download",
+    "language": "Language",
+    "skip": "Skip to content"
+  },
+  "hero": {
+    "title": "Grow in your faith, one day at a time.",
+    "description": "Aflaha walks with you on your spiritual journey. Keep up your prayers, build consistency and strengthen your relationship with Allah, every day.",
+    "screenAlt": "Aflaha home screen: the current streak and the day’s five prayers with their times"
+  },
+  "stores": {
+    "appStore": "Download on the App Store",
+    "googlePlay": "Get it on Google Play",
+    "soon": "Coming soon",
+    "also": "Also on {store}",
+    "qr": "Scan to open this page on your phone.",
+    "qrAlt": "QR code to this page"
+  },
+  "features": {
+    "title": "Your spiritual companion, every day.",
+    "prayers": {
+      "title": "Keep up your prayers",
+      "text": "Track your five daily prayers and build consistency little by little.",
+      "alt": "Screen for marking a prayer: on time, late or not prayed"
+    },
+    "progress": {
+      "title": "Progress at your own pace",
+      "text": "From 3 days to a full year, milestones guide you step by step.",
+      "alt": "Consistency screen: the current streak, milestones and the month’s calendar"
+    },
+    "time": {
+      "title": "Choose your time",
+      "text": "Set the moment that suits you for each prayer and get a reminder, even offline.",
+      "alt": "Screen for choosing a prayer time and turning on its reminder"
+    },
+    "khushu": {
+      "title": "Pray with presence",
+      "text": "After praying, take a moment to review your khushu and receive a reminder to nourish the next prayer.",
+      "alt": "Khushu review screen after a prayer"
+    }
+  },
+  "final": {
+    "title": "Every small step counts.",
+    "description": "Begin your spiritual journey with Aflaha today."
+  },
+  "footer": {
+    "nav": "Footer",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "support": "Contact and support",
+    "consent": "Audience measurement"
+  },
+  "consent": {
+    "label": "Audience measurement",
+    "text": "Accept audience measurement? Mixpanel counts visits and clicks, with no name or address.",
+    "accept": "Accept",
+    "refuse": "Decline"
+  },
+  "legal": {
+    "back": "Back to home",
+    "updated": "Last updated: 27 December 2026",
+    "privacy": {
+      "title": "Privacy policy",
+      "intro": "This page explains what data Aflaha uses, why, and how to have it deleted. It covers the app and this website.",
+      "sections": [
+        {
+          "title": "Who is responsible",
+          "body": "Aflaha is a companion app for daily prayers, streaks, fasting and, when the feature is open, the Treasures of success. For any question about your data: katakeynii@gmail.com."
+        },
+        {
+          "title": "Account",
+          "body": "Sign-in uses Apple, Google or Facebook, through Supabase. We receive the account identifier and, depending on the provider, the email address and display name shown by that provider."
+        },
+        {
+          "title": "Tracking in the app",
+          "body": "On the phone, then on the Aflaha server once you are signed in, the app may store: prayer statuses, khushu reviews, the prayer place you indicate, fasting, Ramadan, settings, reminders, the mosque name and travel time you enter, and sex if you provide it. Sex is used to offer prayer exemption to women and to adapt the mosque reminder. It is not sent to Mixpanel.\n\nIf Treasures is open for the account: discovered chests, opened gifts, favourites and readings."
+        },
+        {
+          "title": "Location",
+          "body": "If you allow it, location is used to calculate prayer times and show the city. The city, latitude and longitude are kept with the account so prayer times can be restored. Without permission, the app uses Dakar. Prayer notifications are calculated and scheduled on the phone."
+        },
+        {
+          "title": "Usage measurement",
+          "body": "In the app, Mixpanel, hosted in Europe, receives usage events (screens opened, prayer marked, sign-in started, setting changed) and the account identifier. We do not send email, name, GPS coordinates or khushu notes. The IP address is not used to geolocate you in Mixpanel.\n\nOn this website, Mixpanel loads only after you agree. It then counts visits, store clicks, QR code displays and language changes. No name or email is asked. The IP address is not used for geolocation. A refusal, or the browser’s Global Privacy Control signal, stops all measurement. You can change this choice from the footer."
+        },
+        {
+          "title": "Why this data",
+          "body": "It is used to show prayer times, streaks and settings, to sync the account across devices, to remind you of prayers on the phone, to run this website, and to understand which parts of the app and site are used. We do not sell this data."
+        },
+        {
+          "title": "Where it is kept",
+          "body": "On the phone, so the app can work offline.\nOn the Aflaha server (PostgreSQL), for the signed-in account.\nAt Supabase, for authentication.\nAt Mixpanel (European Union), for usage measurement.\nAt Apple, Google or Facebook, only for the sign-in you choose."
+        },
+        {
+          "title": "Retention and deletion",
+          "body": "Account data stays while the account exists. In Settings, you can delete the account: Aflaha data linked to that account is erased from the server. Deleting the Apple, Google or Facebook account is done with those services. You can also withdraw location and notification access in the phone settings.\n\nOn this website, the audience-measurement choice stays in the browser until you change it or clear the site data."
+        },
+        {
+          "title": "Children",
+          "body": "Aflaha is not intended for children under 13, and we do not seek to collect their data."
+        },
+        {
+          "title": "Contact",
+          "body": "For a question about your data, or a request for access or deletion: katakeynii@gmail.com."
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "intro": "By using Aflaha, the app or this website, you accept these terms. If you do not agree, do not use the service.",
+      "sections": [
+        {
+          "title": "The service",
+          "body": "Aflaha helps you keep up the five prayers, streaks, fasting and, when the feature is open, the Treasures of success. Prayer times are calculated from location or, failing that, from Dakar. They are a practical aid. They do not replace your mosque timetable or the advice of a qualified person."
+        },
+        {
+          "title": "Account",
+          "body": "The app asks you to sign in with Apple, Google or Facebook. You are responsible for access to that account. You can delete the account from Settings in the app."
+        },
+        {
+          "title": "Allowed use",
+          "body": "You use Aflaha for your personal tracking. You may not try to access another account’s data, disrupt the service, or extract its content automatically without permission."
+        },
+        {
+          "title": "Content and reminders",
+          "body": "Reminders, challenges and texts in the app are an aid. You remain free to pray, fast and organise your practice. Aflaha never posts anything in your name on social networks."
+        },
+        {
+          "title": "Availability",
+          "body": "We aim to keep the app and website available. An interruption, a calculation error or a sync delay can happen, especially offline. Data already on the phone remains available offline when the app allows it."
+        },
+        {
+          "title": "Stores",
+          "body": "Download, updates and any payment go through the App Store or Google Play. Their terms also apply to installation."
+        },
+        {
+          "title": "Ownership",
+          "body": "The Aflaha name, the website, the app and their content remain ours, except Apple, Google and Facebook trademarks. You remain responsible for the information you enter."
+        },
+        {
+          "title": "Liability",
+          "body": "Aflaha is provided as a companion tool. To the extent permitted by law, we are not liable for a missed prayer, a time that differs from your mosque, or a decision taken from the app."
+        },
+        {
+          "title": "Changes",
+          "body": "These terms may be updated. The date at the top of the page shows the latest version. Continuing to use Aflaha after an update means you accept the new terms."
+        },
+        {
+          "title": "Contact",
+          "body": "For a question about these terms: katakeynii@gmail.com."
+        }
+      ]
+    },
+    "support": {
+      "title": "Contact and support",
+      "intro": "Write to us about the app, the website, your account or your data. We reply at the address below.",
+      "sections": [
+        {
+          "title": "Account and sign-in",
+          "body": "If Apple, Google or Facebook sign-in fails, tell us the phone, the system and the message shown. Never send a password."
+        },
+        {
+          "title": "Data and deletion",
+          "body": "To delete the account, open Settings in the app. For a request to access, correct or delete data, write from the address linked to the account if you can."
+        },
+        {
+          "title": "Times and reminders",
+          "body": "If a time looks wrong, check the allowed location, the city shown and the phone time zone. Times may differ from those of the mosque."
+        },
+        {
+          "title": "This website",
+          "body": "For a display, language or audience-measurement issue, tell us the browser and the page. The measurement choice can be changed from the footer."
+        }
+      ]
+    }
+  }
+}

@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import i18n from '@/i18n';
 import { addDays } from '@/lib/dates';
 import { eveningSummary, eveningText, eveningTitle } from '@/lib/evening';
 import { LatLng, PrayerId, prayerName } from '@/lib/prayers';
@@ -43,7 +44,7 @@ Notifications.setNotificationHandler({
 export async function ensureNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('prieres', {
-      name: 'Heures de prière',
+      name: i18n.t('notifications.channel'),
       importance: AndroidImportance.HIGH,
     });
   }
@@ -63,25 +64,37 @@ function content(r: Reminder, settings: AppSettings, log: PrayerLog): Notificati
   const hhmm = `${String(r.at.getHours()).padStart(2, '0')}:${String(r.at.getMinutes()).padStart(2, '0')}`;
   switch (r.kind) {
     case 'avant':
-      return { title: `${name} dans ${minutes.beforeMinutes} min`, body: 'Prépare-toi pour la prière.' };
+      return {
+        title: i18n.t('notifications.beforeTitle', { name, count: minutes.beforeMinutes }),
+        body: i18n.t('notifications.beforeBody'),
+      };
     case 'entree':
-      return { title: `C'est l'entrée de ${name}`, body: 'La plage vient de commencer. Pense à cocher ta prière.' };
+      return { title: i18n.t('notifications.entryTitle', { name }), body: i18n.t('notifications.entryBody') };
     case 'avant_heure':
       return {
-        title: `${name} dans ${minutes.beforePlannedMinutes} min`,
-        body: 'C’est bientôt ton heure de prier.',
+        title: i18n.t('notifications.beforeTitle', { name, count: minutes.beforePlannedMinutes }),
+        body: i18n.t('notifications.beforePlannedBody'),
       };
     case 'heure':
       return r.chosen
-        ? { title: `C'est ton heure pour ${name}`, body: `Tu avais prévu de prier à ${hhmm}. Pense à cocher ta prière.` }
-        : { title: `C'est l'heure de ${name}`, body: 'Pense à cocher ta prière dans Aflaha.' };
+        ? {
+            title: i18n.t('notifications.chosenTitle', { name }),
+            body: i18n.t('notifications.chosenBody', { time: hhmm }),
+          }
+        : { title: i18n.t('notifications.timeTitle', { name }), body: i18n.t('notifications.timeBody') };
     case 'durant':
-      return { title: `${name} : la plage est en cours`, body: "Tu n'as pas encore coché cette prière." };
+      return { title: i18n.t('notifications.duringTitle', { name }), body: i18n.t('notifications.notMarked') };
     case 'depart': {
-      const where = settings.mosque.name.trim() || 'la mosquée';
+      const where = settings.mosque.name.trim() || i18n.t('notifications.mosqueFallback');
       return r.jumua
-        ? { title: "Pars maintenant pour Al-Jumu'a", body: `${settings.mosque.travelMinutes} min jusqu'à ${where}. Pense à la sourate Al-Kahf.` }
-        : { title: `Pars maintenant pour ${name}`, body: `${settings.mosque.travelMinutes} min jusqu'à ${where} : en partant maintenant, tu y seras pour la première takbir.` };
+        ? {
+            title: i18n.t('notifications.leaveJumua'),
+            body: i18n.t('notifications.leaveJumuaBody', { count: settings.mosque.travelMinutes, place: where }),
+          }
+        : {
+            title: i18n.t('notifications.leaveTitle', { name }),
+            body: i18n.t('notifications.leaveBody', { count: settings.mosque.travelMinutes, place: where }),
+          };
     }
     case 'resume': {
       const summary = eveningSummary(log[r.day]);
@@ -91,8 +104,8 @@ function content(r: Reminder, settings: AppSettings, log: PrayerLog): Notificati
     }
     case 'dernier_appel':
       return {
-        title: `${name} se termine dans ${minutes.lastCallMinutes} min`,
-        body: "Tu n'as pas encore coché cette prière.",
+        title: i18n.t('notifications.lastTitle', { name, count: minutes.lastCallMinutes }),
+        body: i18n.t('notifications.notMarked'),
       };
   }
 }

@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
+import { formatDate, weekdayLetters } from '@/i18n';
 import { dayKey } from '@/lib/dates';
 import { FastLog } from '@/lib/fasting';
-
-const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 type Props = {
   month: Date;
@@ -24,11 +24,14 @@ export default function FastCalendar({
   todayKey,
   log,
   planned,
-  plannedLabel = 'Prévu',
+  plannedLabel,
   canMark,
   onMonth,
   onToggle,
 }: Props) {
+  const { t } = useTranslation();
+  const weekdays = weekdayLetters();
+  const plannedText = plannedLabel ?? t('fasting.planned');
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const lead = (month.getDay() + 6) % 7;
   const cells: (Date | null)[] = [
@@ -39,16 +42,16 @@ export default function FastCalendar({
   return (
     <View style={styles.card}>
       <View style={styles.monthNav}>
-        <Pressable accessibilityLabel="Mois précédent" onPress={() => onMonth(-1)} style={styles.navBtn}>
+        <Pressable accessibilityLabel={t('calendar.prevMonth')} onPress={() => onMonth(-1)} style={styles.navBtn}>
           <Ionicons name="chevron-back" size={20} color={colors.text} />
         </Pressable>
-        <Text style={styles.monthTitle}>{month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</Text>
-        <Pressable accessibilityLabel="Mois suivant" onPress={() => onMonth(1)} style={styles.navBtn}>
+        <Text style={styles.monthTitle}>{formatDate(month, { month: 'long', year: 'numeric' })}</Text>
+        <Pressable accessibilityLabel={t('calendar.nextMonth')} onPress={() => onMonth(1)} style={styles.navBtn}>
           <Ionicons name="chevron-forward" size={20} color={colors.text} />
         </Pressable>
       </View>
       <View style={styles.grid}>
-        {WEEKDAYS.map((label, index) => (
+        {weekdays.map((label, index) => (
           <Text key={`w${index}`} style={[styles.cellBox, styles.weekday]}>
             {label}
           </Text>
@@ -65,7 +68,7 @@ export default function FastCalendar({
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: done, disabled: !markable }}
-                accessibilityLabel={`${date.getDate()} ${done ? 'jeûné' : plannedDay ? 'prévu' : 'non jeûné'}`}
+                accessibilityLabel={`${date.getDate()} ${done ? t('fasting.fastedDay') : plannedDay ? t('fasting.plannedDay') : t('fasting.notFasted')}`}
                 disabled={!markable}
                 onPress={() => onToggle(date)}
                 style={[
@@ -82,9 +85,9 @@ export default function FastCalendar({
         })}
       </View>
       <View style={styles.legend}>
-        <Legend swatch={styles.done} label="Jeûné" />
-        {planned ? <Legend swatch={styles.planned} label={plannedLabel} /> : null}
-        <Legend swatch={styles.today} label="Aujourd’hui" />
+        <Legend swatch={styles.done} label={t('fasting.fasted')} />
+        {planned ? <Legend swatch={styles.planned} label={plannedText} /> : null}
+        <Legend swatch={styles.today} label={t('common.today')} />
       </View>
     </View>
   );

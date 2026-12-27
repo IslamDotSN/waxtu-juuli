@@ -3,6 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { noteSignInProvider, track } from '@/lib/analytics';
@@ -12,6 +13,7 @@ import { Provider, useAuth } from '@/state/AuthContext';
 /** Connexion obligatoire avec Apple, Google ou Facebook. */
 export default function Connexion() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { available, appleAvailable, signIn } = useAuth();
   const flags = useFeatureFlags();
   const [busy, setBusy] = useState<Provider | null>(null);
@@ -22,11 +24,11 @@ export default function Connexion() {
 
   const go = async (provider: Provider) => {
     if (!available) {
-      setError('La connexion n’est pas encore configurée.');
+      setError(t('auth.notConfigured'));
       return;
     }
     if (!authProviderEnabled(provider, flags)) {
-      setError('Cette connexion n’est pas disponible pour le moment.');
+      setError(t('auth.providerOff'));
       return;
     }
     setError(null);
@@ -41,7 +43,7 @@ export default function Connexion() {
       if (code === 'ERR_REQUEST_CANCELED') track('Sign In Cancelled', { provider });
       else {
         track('Sign In Failed', { provider });
-        setError('La connexion n’a pas marché. Réessaie.');
+        setError(t('auth.failed'));
       }
     } finally {
       setBusy(null);
@@ -55,7 +57,7 @@ export default function Connexion() {
           <Ionicons name="flame" size={48} color={colors.gold} />
         </View>
         <Text style={styles.name}>Aflaha</Text>
-        <Text style={styles.tagline}>Les 5 prières, chaque jour, à ton heure.</Text>
+        <Text style={styles.tagline}>{t('auth.tagline')}</Text>
       </View>
 
       <View style={{ flex: 1 }} />
@@ -77,7 +79,7 @@ export default function Connexion() {
             onPress={() => go('google')}
             style={[styles.btn, styles.google]}>
             {busy === 'google' ? <ActivityIndicator color={colors.text} /> : <Ionicons name="logo-google" size={20} color={colors.text} />}
-            <Text style={[styles.btnText, { color: colors.text }]}>Continuer avec Google</Text>
+            <Text style={[styles.btnText, { color: colors.text }]}>{t('auth.google')}</Text>
           </Pressable>
         ) : null}
         {showFacebook ? (
@@ -87,17 +89,17 @@ export default function Connexion() {
             onPress={() => go('facebook')}
             style={[styles.btn, styles.facebook]}>
             {busy === 'facebook' ? <ActivityIndicator color="#fff" /> : <Ionicons name="logo-facebook" size={20} color="#fff" />}
-            <Text style={[styles.btnText, { color: '#fff' }]}>Continuer avec Facebook</Text>
+            <Text style={[styles.btnText, { color: '#fff' }]}>{t('auth.facebook')}</Text>
           </Pressable>
         ) : null}
         {!showApple && !showGoogle && !showFacebook ? (
-          <Text style={styles.error}>La connexion est momentanément indisponible.</Text>
+          <Text style={styles.error}>{t('auth.unavailable')}</Text>
         ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
 
       <Text style={styles.terms}>
-        Tes séries sont sauvegardées et te suivent sur un nouveau téléphone. On ne publie jamais rien en ton nom.
+        {t('auth.terms')}
       </Text>
     </View>
   );

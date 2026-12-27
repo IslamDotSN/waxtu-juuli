@@ -1,19 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
 import { Gender } from '@/lib/habits';
 import { usePrayer } from '@/state/PrayerContext';
 
-const CHOICES: { gender: Gender; label: string }[] = [
-  { gender: 'm', label: 'Un homme' },
-  { gender: 'f', label: 'Une femme' },
-];
-
 /** Demande le sexe : sert à la mosquée, et à proposer la dispense seulement aux femmes. */
 export default function Sexe({ onDone }: { onDone?: () => void }) {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { updateSettings } = usePrayer();
 
   const choose = (gender: Gender) => {
@@ -24,16 +21,13 @@ export default function Sexe({ onDone }: { onDone?: () => void }) {
 
   return (
     <View style={[styles.page, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
-      <Text style={styles.hello}>Pour adapter l’app</Text>
-      <Text style={styles.title}>Tu es</Text>
-      <Text style={styles.lead}>
-        Cette information reste sur ton compte. Elle sert à la partie mosquée, et à proposer la dispense de prière
-        seulement si tu es une femme.
-      </Text>
+      <Text style={styles.hello}>{t('gender.kicker')}</Text>
+      <Text style={styles.title}>{t('gender.title')}</Text>
+      <Text style={styles.lead}>{t('gender.lead')}</Text>
       <View style={styles.choices}>
-        {CHOICES.map((c) => (
-          <Pressable key={c.gender} accessibilityRole="button" onPress={() => choose(c.gender)} style={styles.choice}>
-            <Text style={styles.choiceText}>{c.label}</Text>
+        {(['m', 'f'] as const).map((gender) => (
+          <Pressable key={gender} accessibilityRole="button" onPress={() => choose(gender)} style={styles.choice}>
+            <Text style={styles.choiceText}>{gender === 'm' ? t('gender.man') : t('gender.woman')}</Text>
           </Pressable>
         ))}
       </View>

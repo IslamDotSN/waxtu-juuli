@@ -3,6 +3,7 @@ import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import FastCalendar from '@/components/FastCalendar';
 import FastPlanSheet from '@/components/FastPlanSheet';
@@ -20,6 +21,7 @@ const LOG_KEY = 'fasting-log';
 /** Jeûne hors Ramadan : calendrier, série, et plan configurable. */
 export default function Jeune() {
   const flags = useFeatureFlags();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const now = useNow(60_000);
   const today = noon(now);
@@ -74,23 +76,23 @@ export default function Jeune() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 110 }}>
-        <Text style={styles.h1}>Jeûne</Text>
-        <Text style={styles.lead}>Coche les jours où tu as jeûné. Le suivi reste sur ce téléphone.</Text>
+        <Text style={styles.h1}>{t('fasting.title')}</Text>
+        <Text style={styles.lead}>{t('fasting.lead')}</Text>
 
         <View style={styles.card}>
           <View style={styles.streakRow}>
             <Ionicons name="flame" size={40} color={colors.gold} />
             <View style={{ flex: 1 }}>
               <Text style={styles.streakValue}>
-                {streak} {streak > 1 ? 'jours' : 'jour'}
+                {t('common.day', { count: streak })}
               </Text>
               <Text style={styles.muted}>
-                {plan ? 'Jours prévus jeûnés d’affilée' : 'Jours jeûnés d’affilée'}
+                {plan ? t('fasting.plannedStreak') : t('fasting.streak')}
               </Text>
             </View>
             <View style={styles.total}>
               <Text style={styles.totalValue}>{fastedCount(log)}</Text>
-              <Text style={styles.muted}>notés</Text>
+              <Text style={styles.muted}>{t('fasting.noted')}</Text>
             </View>
           </View>
         </View>
@@ -101,7 +103,7 @@ export default function Jeune() {
           onPress={() => toggle(today)}
           style={[styles.today, doneToday && styles.todayOn]}>
           <Text style={[styles.todayText, doneToday && styles.todayTextOn]}>
-            {doneToday ? 'Jeûne noté aujourd’hui' : 'J’ai jeûné aujourd’hui'}
+            {doneToday ? t('fasting.loggedToday') : t('fasting.logToday')}
           </Text>
         </Pressable>
 
@@ -116,12 +118,12 @@ export default function Jeune() {
         />
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Mon jeûne</Text>
+          <Text style={styles.cardTitle}>{t('fasting.myFast')}</Text>
           <Text style={styles.muted}>
-            {plan ? planSummary(plan) : 'Lundi et jeudi, un nombre de jours, ou un jour sur deux.'}
+            {plan ? planSummary(plan) : t('fasting.defaultPlan')}
           </Text>
           <Pressable accessibilityRole="button" onPress={() => setEditing(true)} style={styles.planBtn}>
-            <Text style={styles.planBtnText}>{plan ? 'Modifier' : 'Configurer'}</Text>
+            <Text style={styles.planBtnText}>{plan ? t('fasting.edit') : t('fasting.configure')}</Text>
           </Pressable>
         </View>
       </ScrollView>
