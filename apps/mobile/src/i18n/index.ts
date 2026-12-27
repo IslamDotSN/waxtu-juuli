@@ -2,6 +2,8 @@ import { getLocales } from 'expo-localization';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { placeTimeZone } from '@/lib/timezone';
+
 import en from './locales/en';
 import es from './locales/es';
 import fr from './locales/fr';
@@ -39,7 +41,7 @@ export function dateLocale(language: string = i18n.resolvedLanguage ?? i18n.lang
 }
 
 export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
-  return date.toLocaleDateString(dateLocale(), options);
+  return date.toLocaleDateString(dateLocale(), { timeZone: placeTimeZone(), ...options });
 }
 
 const WEEKDAY_LONG = [

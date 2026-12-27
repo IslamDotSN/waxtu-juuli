@@ -17,7 +17,7 @@ import { eveningSummary } from '@/lib/evening';
 import { wantsReflection } from '@/lib/habits';
 import { plannedTime } from '@/lib/plannedTimes';
 import { getPrayerWindows, nextPrayer, PrayerId, prayerDay, prayerName, PrayerWindow, windowState } from '@/lib/prayers';
-import { computeStreaks, goalProgress, goalText, graceNotice, PrayerStatus } from '@/lib/streaks';
+import { computeStreaks, goalProgress, graceNotice, PrayerStatus } from '@/lib/streaks';
 import { useFeatureFlags } from '@/lib/featureFlags';
 import { useTreasureFeature } from '@/lib/useTreasureFeature';
 import { usePrayer } from '@/state/PrayerContext';
@@ -47,6 +47,7 @@ export default function LaPriere() {
   const router = useRouter();
   const focused = useIsFocused();
   const flags = useFeatureFlags();
+  const { t } = useTranslation();
   const { collection: treasures } = useTreasureFeature();
   const treasuresOn = flags.treasures;
 

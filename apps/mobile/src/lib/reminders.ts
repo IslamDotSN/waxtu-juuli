@@ -98,6 +98,7 @@ export function planDay(
   settings: ReminderSettings,
   now: Date,
   planned: PlannedTimes = {},
+  timeZone?: string,
 ): Reminder[] {
   const out: Reminder[] = [];
   const add = (prayer: PrayerId, kind: ReminderKind, at: Date, chosen?: boolean) => {
@@ -109,7 +110,7 @@ export function planDay(
     const done = !!log?.[w.id];
     if (settings.beforeMinutes) add(w.id, 'avant', new Date(w.start.getTime() - settings.beforeMinutes * 60_000));
     if (settings.atEntry && !done) add(w.id, 'entree', w.start);
-    const p = plannedTime(w, planned);
+    const p = plannedTime(w, planned, timeZone);
     if (settings.beforePlannedMinutes && !done) {
       add(w.id, 'avant_heure', new Date(p.at.getTime() - settings.beforePlannedMinutes * 60_000));
     }
@@ -154,6 +155,7 @@ export function planDepartures(
   gender: Gender | null,
   now: Date,
   planned: PlannedTimes = {},
+  timeZone?: string,
 ): Reminder[] {
   if (!mosque.enabled) return [];
   const [y, m, d] = day.split('-').map(Number);
@@ -163,7 +165,7 @@ export function planDepartures(
     const jumua = friday && w.id === 'tisbar' && gender !== 'f';
     if (!jumua && !mosque.alertPrayers.includes(w.id)) continue;
     if (log?.[w.id]) continue;
-    const at = departureTime(plannedTime(w, planned).at, mosque.travelMinutes);
+    const at = departureTime(plannedTime(w, planned, timeZone).at, mosque.travelMinutes);
     if (at > now) out.push({ id: reminderId(day, w.id, 'depart'), day, prayer: w.id, kind: 'depart', at, ...(jumua ? { jumua } : {}) });
   }
   return out;

@@ -14,6 +14,7 @@ import {
 } from '@/lib/habits';
 import { PlannedTimes } from '@/lib/plannedTimes';
 import { DAKAR, LatLng, NameMode, PRAYER_IDS, PrayerId, prayerDay } from '@/lib/prayers';
+import { setPlaceTimeZone, timeZoneFor } from '@/lib/timezone';
 import { DEFAULT_REMINDERS, ReminderSettings } from '@/lib/reminders';
 import { apiAvailable, setPrayerToday } from '@/lib/api';
 import { dayKey } from '@/lib/dates';
@@ -25,7 +26,7 @@ import { cancelRemindersFor, schedulePrayerNotifications, setNotificationLog } f
 import { loadJSON, saveJSON } from './storage';
 import { pull, push, ServerState } from './sync';
 
-type Place = LatLng & { city: string | null };
+type Place = LatLng & { city: string | null; timezone?: string | null };
 
 /** Réglages de la personne, enregistrés sur le téléphone et, avec un compte, sur le serveur. */
 export type AppSettings = {
@@ -128,17 +129,28 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       (await Location.getLastKnownPositionAsync()) ??
       (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
     let city: string | null = null;
+    let timezone: string | null = null;
     try {
       const [address] = await Location.reverseGeocodeAsync(pos.coords);
       city = address?.city ?? address?.subregion ?? address?.region ?? null;
+      timezone = address?.timezone ?? null;
     } catch {
       // Pas de réseau : on garde les coordonnées sans nom de ville.
     }
-    const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, city };
+    const next = {
+      latitude: pos.coords.latitude,
+      longitude: pos.coords.longitude,
+      city,
+      timezone: timeZoneFor({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, timezone }),
+    };
     setPlace(next);
+    setPlaceTimeZone(next.timezone);
     await saveJSON('place', next);
     // La position se met à jour seule à chaque ouverture : elle ne bloque pas la synchronisation.
-    send({ method: 'PUT', path: '/api/place', body: next }, false);
+    send(
+      { method: 'PUT', path: '/api/place', body: { latitude: next.latitude, longitude: next.longitude, city: next.city } },
+      false,
+    );
     return true;
   }, [send]);
 
@@ -151,7 +163,9 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
         loadJSON<ReflectionLog>('reflections', {}),
       ]);
       const merged = mergeSettings(savedSettings);
-      setPlace(savedPlace);
+      const loaded = { ...savedPlace, timezone: timeZoneFor(savedPlace) };
+      setPlace(loaded);
+      setPlaceTimeZone(loaded.timezone);
       setLog(savedLog);
       setReflections(savedReflections);
       setSettings(merged);
@@ -201,8 +215,10 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       }
       // La position du téléphone est plus récente que celle du serveur.
       if (state.place && !hasLocalPlace) {
-        setPlace(state.place);
-        saveJSON('place', state.place).catch(() => undefined);
+        const next = { ...state.place, timezone: timeZoneFor(state.place) };
+        setPlace(next);
+        setPlaceTimeZone(next.timezone);
+        saveJSON('place', next).catch(() => undefined);
       }
     };
     sync().catch(() => undefined);
@@ -237,6 +253,10 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   }, [ready, place, settings, log]);
+
+  useEffect(() => {
+    setPlaceTimeZone(timeZoneFor(place));
+  }, [place]);
 
   const setStatus = useCallback((day: string, prayer: PrayerId, status: PrayerStatus | null) => {
     const dayLog = { ...logRef.current[day] };

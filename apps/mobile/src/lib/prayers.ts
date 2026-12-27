@@ -1,5 +1,6 @@
 import { addDays, dayKey } from './dates';
 import { getDaySchedule } from './schedule';
+import { timeZoneFor, zonedNoon } from './timezone';
 
 export type PrayerId = 'fadjr' | 'tisbar' | 'takussan' | 'timis' | 'guewe';
 
@@ -30,15 +31,10 @@ export type PrayerWindow = {
   end: Date;
 };
 
-export type LatLng = { latitude: number; longitude: number };
+export type LatLng = { latitude: number; longitude: number; timezone?: string | null };
 
 /** Dakar, utilisé tant que la position n'est pas connue. */
-export const DAKAR: LatLng = { latitude: 14.6928, longitude: -17.4467 };
-
-/** Fuseau du téléphone (les heures affichées sont celles du téléphone). */
-function deviceTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Africa/Dakar';
-}
+export const DAKAR: LatLng = { latitude: 14.6928, longitude: -17.4467, timezone: 'Africa/Dakar' };
 
 /**
  * Les 5 plages d'une journée (calcul détaillé dans `schedule.ts`) :
@@ -46,10 +42,9 @@ function deviceTimeZone(): string {
  * Timis jusqu'à Guéwé, Guéwé jusqu'à la fin du premier tiers de la nuit.
  */
 export function getPrayerWindows(coords: LatLng, date: Date): PrayerWindow[] {
-  // Midi : toujours après le Fadjr, donc dans la journée de prière de `date`.
-  const noon = new Date(date);
-  noon.setHours(12, 0, 0, 0);
-  return getDaySchedule(coords.latitude, coords.longitude, noon, deviceTimeZone()).intervals.map(
+  const timeZone = timeZoneFor(coords);
+  // Midi du lieu : toujours après le Fadjr, donc dans la journée de prière de `date`.
+  return getDaySchedule(coords.latitude, coords.longitude, zonedNoon(date, timeZone), timeZone).intervals.map(
     ({ id, start, end }) => ({ id, start, end }),
   );
 }
@@ -73,6 +68,7 @@ export function nextPrayer(coords: LatLng, now: Date): PrayerWindow {
  * Entre minuit et le Fadjr, on est encore dans la journée d'hier (Guéwé peut encore y être indiquée).
  */
 export function prayerDay(coords: LatLng, now: Date): Date {
-  const { day } = getDaySchedule(coords.latitude, coords.longitude, now, deviceTimeZone());
-  return dayKey(now) === day ? now : addDays(now, -1);
+  const timeZone = timeZoneFor(coords);
+  const { day } = getDaySchedule(coords.latitude, coords.longitude, now, timeZone);
+  return dayKey(now, timeZone) === day ? now : addDays(now, -1);
 }

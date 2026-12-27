@@ -12,7 +12,16 @@
   "hero": {
     "title": "Grow in your faith, one day at a time.",
     "description": "Aflaha walks with you on your spiritual journey. Keep up your prayers, build consistency and strengthen your relationship with Allah, every day.",
-    "screenAlt": "Aflaha home screen: the current streak and the day’s five prayers with their times"
+    "screenAlt": "Aflaha home screen: the current streak and the day’s five prayers with their times",
+    "notice": "It is time for Tisbar"
+  },
+  "day": {
+    "title": "One day, five prayers.",
+    "text": "Try it: tap a prayer to mark it.",
+    "list": "Prayers of the day",
+    "streak": "days in a row",
+    "count": "{done} of 5 today",
+    "complete": "Day complete, your streak goes on."
   },
   "stores": {
     "appStore": "Download on the App Store",

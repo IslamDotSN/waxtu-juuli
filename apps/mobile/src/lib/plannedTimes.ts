@@ -3,7 +3,10 @@
  * Par défaut, on propose 15 minutes après l'entrée (arrondi aux 5 minutes).
  * La plage ne change pas : prier plus tard dans la plage compte toujours à l'heure.
  */
+import { formatTime } from './dates';
 import type { PrayerId } from './prayers';
+import { calendarDay } from './schedule';
+import { placeTimeZone, zonedLocalToUtc } from './timezone';
 
 /** Heures choisies, au format HH:MM, par prière. Absente = heure proposée. */
 export type PlannedTimes = Partial<Record<PrayerId, string>>;
@@ -28,19 +31,25 @@ export function proposedTime(w: Window): Date {
 }
 
 /** Place une heure HH:MM dans la plage (le lendemain si elle tombe après minuit). */
-export function timeInWindow(hhmm: string, w: Window): Date {
+export function timeInWindow(hhmm: string, w: Window, timeZone = placeTimeZone()): Date {
   const [h, m] = hhmm.split(':').map(Number);
-  const at = new Date(w.start);
-  at.setHours(h, m, 0, 0);
-  if (at < w.start && at.getTime() + 24 * 3600_000 <= w.end.getTime()) at.setDate(at.getDate() + 1);
+  const startDay = calendarDay(w.start, timeZone);
+  let at = zonedLocalToUtc(startDay.y, startDay.m, startDay.d, h, m, 0, timeZone);
+  if (at < w.start && at.getTime() + 24 * 3600_000 <= w.end.getTime()) {
+    at = new Date(at.getTime() + 24 * 3600_000);
+  }
   return clamp(at, w);
 }
 
-export function plannedTime(w: Window, planned: PlannedTimes): { at: Date; proposed: boolean } {
+export function plannedTime(
+  w: Window,
+  planned: PlannedTimes,
+  timeZone = placeTimeZone(),
+): { at: Date; proposed: boolean } {
   const chosen = planned[w.id];
-  return chosen ? { at: timeInWindow(chosen, w), proposed: false } : { at: proposedTime(w), proposed: true };
+  return chosen ? { at: timeInWindow(chosen, w, timeZone), proposed: false } : { at: proposedTime(w), proposed: true };
 }
 
-export function toHHMM(d: Date): string {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+export function toHHMM(d: Date, timeZone = placeTimeZone()): string {
+  return formatTime(d, timeZone);
 }

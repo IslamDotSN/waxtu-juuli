@@ -38,9 +38,17 @@ Mettre les images dans `assets/screens/<langue>/`, puis lancer `npm run images`.
 | `mark` | Préservez vos prières | feuille pour cocher une prière, recadrée |
 | `regularity` | Progressez à votre rythme | série, paliers et calendrier, recadrés |
 | `time` | Choisissez votre heure | feuille de choix de l'heure, recadrée |
-| `khushu` | Cultivez votre présence | bilan de khushu, recadré (manquant : le texte s'affiche seul) |
+| `khushu` | Cultivez votre présence | bilan de khushu, recadré (manquant : `Breath.tsx` affiche une respiration à la place) |
 
 Une langue sans capture utilise celle du français.
+
+## Animations
+
+Tout est en CSS dans `globals.css`, sans bibliothèque. L'état de repos est l'état final : sans JavaScript,
+ou avec « réduire les animations » activé sur l'appareil, la page s'affiche complète et immobile.
+
+- Apparition au défilement : ajouter `data-reveal` au bloc (`src/lib/reveal.ts`), puis `Words` pour un titre, `rise` pour une image ou `icon-draw` pour une icône.
+- Journée à essayer (`DayTracker.tsx`) : le visiteur coche les cinq prières. Rien n'est enregistré ni mesuré.
 
 ## Ajouter une langue
 

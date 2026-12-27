@@ -1,3 +1,4 @@
+import { Day } from '@/components/Day';
 import { Features } from '@/components/Features';
 import { FinalCta } from '@/components/FinalCta';
 import { Footer } from '@/components/Footer';
@@ -21,6 +22,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
       <Header t={t} locale={locale} />
       <main id="content">
         <Hero t={t} locale={locale} />
+        <Day t={t} />
         <Features t={t} locale={locale} />
         <FinalCta t={t} locale={locale} />
       </main>

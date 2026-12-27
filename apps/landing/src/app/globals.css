@@ -9,11 +9,15 @@
   --color-sand: #f3e6d4;
   --color-mist: #dfe9dc;
   --color-device: #0c1512;
+  --color-sun: #f5b44b;
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
   --font-sans: var(--font-questrial), system-ui, sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
+  /* Hauteur de l'en-tête collant. */
+  scroll-padding-top: 5rem;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -65,21 +69,202 @@ html[data-os='android'] [data-qr] {
   display: none;
 }
 
-/* La seule animation : le téléphone se pose sur la courbe à l'arrivée. */
-@keyframes settle {
-  from {
-    transform: translateY(28px);
+/*
+ * Animations. L'état de repos est toujours l'état final : sans JavaScript, ou si le visiteur
+ * demande moins de mouvement, la page s'affiche complète et immobile.
+ */
+.sun {
+  /* Position de repos sur la courbe, à côté du téléphone. */
+  offset-distance: 80%;
+  offset-rotate: 0deg;
+}
+@media (min-width: 64rem) {
+  .sun {
+    offset-distance: 51%;
   }
 }
-.settle {
-  animation: settle 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+@media (min-width: 80rem) {
+  .sun {
+    offset-distance: 62%;
+  }
+}
+@supports not (offset-path: path('M0 0h1')) {
+  .sun {
+    display: none;
+  }
+}
+.sun-glow {
+  opacity: 0.25;
+}
+.notice {
+  transform: translateY(-150%);
+}
+.halo {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Fondu entre les pages, par exemple au changement de langue. */
+  @view-transition {
+    navigation: auto;
+  }
+
+  /* À l'arrivée */
+  .enter,
+  .enter-words .word {
+    animation: enter 0.8s var(--ease-soft) both;
+    animation-delay: var(--delay, calc(var(--i, 0) * 60ms));
+  }
   .settle {
-    animation: none;
+    animation: settle 1.1s var(--ease-soft);
+  }
+  .trace {
+    animation: trace 2s 0.2s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+  }
+  .sun {
+    animation: climb 2.4s 0.4s cubic-bezier(0.4, 0, 0.15, 1) backwards;
+  }
+  .sun-glow {
+    animation: glow 5s 2.8s ease-in-out infinite;
+  }
+  .notice {
+    animation: notice 6s 2.6s 2;
+  }
+
+  /* Au défilement : `wait` puis `seen` sont posés par `src/lib/reveal.ts`. */
+  [data-reveal='wait'] .word,
+  [data-reveal='wait'] .step {
+    opacity: 0;
+  }
+  [data-reveal='seen'] .word {
+    animation: enter 0.8s calc(var(--i) * 60ms) var(--ease-soft) both;
+  }
+  [data-reveal='seen'] .step {
+    animation: step 0.5s calc(var(--i) * 130ms) ease-out both;
+  }
+  .rise {
+    transition: transform 1.1s var(--ease-soft);
+  }
+  [data-reveal='wait'] .rise {
+    transform: translateY(45%);
+  }
+  /* 80 dépasse la longueur de chaque trait des icônes Lucide (24 × 24). */
+  [data-reveal='wait'] .icon-draw > * {
+    stroke-dasharray: 80;
+    stroke-dashoffset: 80;
+  }
+  [data-reveal='seen'] .icon-draw > * {
+    animation: icon-draw 1.8s ease-out;
+  }
+
+  /* Khushu : une respiration lente. */
+  .breath {
+    animation: breath 9s calc(var(--i) * 250ms) ease-in-out infinite;
+  }
+
+  /* Journée interactive */
+  .halo {
+    animation: halo 1.8s 0.6s ease-out 3;
+  }
+  .flare {
+    animation: flare 0.8s var(--ease-soft);
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes settle {
+  from {
+    transform: translateY(70px) rotate(2deg);
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes climb {
+  from {
+    offset-distance: 0%;
+  }
+}
+@keyframes glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes notice {
+  0%,
+  100% {
+    transform: translateY(-150%);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  12%,
+  80% {
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  90% {
+    transform: translateY(-150%);
+  }
+}
+@keyframes step {
+  from {
+    opacity: 0;
+    stroke-width: 0;
+  }
+  60% {
+    opacity: 1;
+    stroke-width: 18px;
+  }
+}
+@keyframes icon-draw {
+  from {
+    stroke-dasharray: 80;
+    stroke-dashoffset: 80;
+  }
+  to {
+    stroke-dasharray: 80;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes breath {
+  50% {
+    transform: scale(1.22);
+  }
+}
+@keyframes halo {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@keyframes flare {
+  35% {
+    transform: scale(1.18) rotate(-6deg);
   }
 }

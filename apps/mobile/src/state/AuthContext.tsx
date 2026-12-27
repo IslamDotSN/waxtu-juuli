@@ -12,6 +12,9 @@ import { supabase } from '@/lib/supabase';
 
 export type Provider = 'apple' | 'google' | 'facebook';
 
+/** Connexion obligatoire. Passer à true pour réafficher l'écran de connexion. */
+export const AUTH_REQUIRED = false;
+
 type AuthContextValue = {
   /** Vrai une fois la session lue au démarrage. */
   ready: boolean;

@@ -12,7 +12,16 @@
   "hero": {
     "title": "Grandir dans sa foi, un jour à la fois.",
     "description": "Aflaha vous accompagne dans votre cheminement spirituel. Préservez vos prières, cultivez votre constance et renforcez votre relation avec Allah, chaque jour.",
-    "screenAlt": "Écran d’accueil d’Aflaha : la série de jours en cours et les cinq prières du jour avec leurs heures"
+    "screenAlt": "Écran d’accueil d’Aflaha : la série de jours en cours et les cinq prières du jour avec leurs heures",
+    "notice": "C’est l’heure de Tisbar"
+  },
+  "day": {
+    "title": "Une journée, cinq prières.",
+    "text": "Essayez : touchez une prière pour la cocher.",
+    "list": "Prières de la journée",
+    "streak": "jours de suite",
+    "count": "{done} sur 5 aujourd’hui",
+    "complete": "Journée complète, votre série continue."
   },
   "stores": {
     "appStore": "Télécharger dans l’App Store",

@@ -1,15 +1,18 @@
-/** Clé de jour locale au format AAAA-MM-JJ (fuseau du téléphone). */
-export function dayKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+import { calendarDay } from './schedule';
+import { placeTimeZone, zonedLocalToUtc } from './timezone';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Clé de jour AAAA-MM-JJ dans le fuseau du lieu (celui du téléphone par défaut). */
+export function dayKey(date: Date, timeZone = placeTimeZone()): string {
+  const { y, m, d } = calendarDay(date, timeZone);
+  return `${y}-${pad(m)}-${pad(d)}`;
 }
 
-/** Date à midi local pour une clé AAAA-MM-JJ (midi évite les soucis de changement d'heure). */
-export function fromDayKey(key: string): Date {
+/** Date à midi dans le fuseau, pour une clé AAAA-MM-JJ (midi évite les soucis de changement d'heure). */
+export function fromDayKey(key: string, timeZone = placeTimeZone()): Date {
   const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, m - 1, d, 12, 0, 0, 0);
+  return zonedLocalToUtc(y, m, d, 12, 0, 0, timeZone);
 }
 
 export function addDays(date: Date, days: number): Date {
@@ -18,10 +21,13 @@ export function addDays(date: Date, days: number): Date {
   return copy;
 }
 
-export function formatTime(date: Date): string {
-  const h = String(date.getHours()).padStart(2, '0');
-  const m = String(date.getMinutes()).padStart(2, '0');
-  return `${h}:${m}`;
+export function formatTime(date: Date, timeZone = placeTimeZone()): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
 }
 
 /** Durée restante au format HH:MM:SS. */

@@ -15,7 +15,7 @@ import { Gender } from '@/lib/habits';
 import { plannedTime } from '@/lib/plannedTimes';
 import { getPrayerWindows, NameMode, PRAYER_IDS, PrayerId, prayerDay, prayerName } from '@/lib/prayers';
 import { ReminderSettings } from '@/lib/reminders';
-import { useAuth } from '@/state/AuthContext';
+import { AUTH_REQUIRED, useAuth } from '@/state/AuthContext';
 import { usePrayer } from '@/state/PrayerContext';
 import { deleteAccount } from '@/state/sync';
 import { useNow } from '@/state/useNow';
@@ -375,28 +375,30 @@ export default function Reglages() {
           </View>
         </Section>
 
-        <Section title={t('settings.account')}>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>{t('settings.signedIn')}</Text>
-              <Text style={styles.rowSub}>{auth.session?.user.email ?? t('settings.defaultAccount')}</Text>
-            </View>
-            <Pressable onPress={() => auth.signOut().catch(() => undefined)} style={styles.linkBtn}>
-              <Text style={styles.link}>{t('settings.signOut')}</Text>
-            </Pressable>
-          </View>
-          {auth.session && apiAvailable ? (
+        {AUTH_REQUIRED ? (
+          <Section title={t('settings.account')}>
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>{t('settings.deleteAccount')}</Text>
-                <Text style={styles.rowSub}>{t('settings.deleteAccountSub')}</Text>
+                <Text style={styles.rowTitle}>{t('settings.signedIn')}</Text>
+                <Text style={styles.rowSub}>{auth.session?.user.email ?? t('settings.defaultAccount')}</Text>
               </View>
-              <Pressable onPress={confirmDelete} style={styles.linkBtn}>
-                <Text style={styles.link}>{t('common.delete')}</Text>
+              <Pressable onPress={() => auth.signOut().catch(() => undefined)} style={styles.linkBtn}>
+                <Text style={styles.link}>{t('settings.signOut')}</Text>
               </Pressable>
             </View>
-          ) : null}
-        </Section>
+            {auth.session && apiAvailable ? (
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>{t('settings.deleteAccount')}</Text>
+                  <Text style={styles.rowSub}>{t('settings.deleteAccountSub')}</Text>
+                </View>
+                <Pressable onPress={confirmDelete} style={styles.linkBtn}>
+                  <Text style={styles.link}>{t('common.delete')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </Section>
+        ) : null}
       </ScrollView>
 
       {editingMosque ? <MosqueSheet onClose={() => setEditingMosque(false)} /> : null}

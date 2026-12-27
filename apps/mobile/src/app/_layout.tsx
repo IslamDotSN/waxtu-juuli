@@ -32,7 +32,7 @@ import Bienvenue from '@/pages/Bienvenue';
 import Connexion from '@/pages/Connexion';
 import Sexe from '@/pages/Sexe';
 import { useFeatureFlags } from '@/lib/featureFlags';
-import { AuthProvider, useAuth } from '@/state/AuthContext';
+import { AUTH_REQUIRED, AuthProvider, useAuth } from '@/state/AuthContext';
 import { PrayerProvider, usePrayer } from '@/state/PrayerContext';
 
 SplashScreen.preventAutoHideAsync();
@@ -112,7 +112,7 @@ function AnalyticsBridge() {
   const screen =
     !auth.ready || !prayer.ready
       ? null
-      : !auth.session
+      : AUTH_REQUIRED && !auth.session
         ? pathname === '/auth/callback'
           ? 'callback'
           : 'connexion'
@@ -193,7 +193,7 @@ function AnalyticsBridge() {
   return null;
 }
 
-/** Connexion, puis première ouverture, puis l'app. */
+/** Connexion si elle est exigée, puis première ouverture, puis l'app. */
 function Root() {
   const pathname = usePathname();
   const prayer = usePrayer();
@@ -211,7 +211,7 @@ function Root() {
 
   if (!loaded) return null;
   // Le layout n'affiche pas les routes enfants : on rend le retour OAuth ici.
-  if (pathname === '/auth/callback' && !auth.session) {
+  if (AUTH_REQUIRED && pathname === '/auth/callback' && !auth.session) {
     return (
       <>
         <StatusBar style="light" />
@@ -219,7 +219,7 @@ function Root() {
       </>
     );
   }
-  if (!auth.session) {
+  if (AUTH_REQUIRED && !auth.session) {
     return (
       <>
         <StatusBar style="light" />

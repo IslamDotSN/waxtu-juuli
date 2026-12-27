@@ -3,12 +3,13 @@ import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import i18n from '@/i18n';
-import { addDays } from '@/lib/dates';
+import { formatTime } from '@/lib/dates';
 import { eveningSummary, eveningText, eveningTitle } from '@/lib/evening';
 import { LatLng, PrayerId, prayerName } from '@/lib/prayers';
 import { keepSoonest, planDay, planDepartures, planEvening, Reminder, reminderId, reminderStillNeeded } from '@/lib/reminders';
-import { DEFAULT_SETTINGS, getDaySchedule, ScheduleSettings } from '@/lib/schedule';
+import { calendarDay, DEFAULT_SETTINGS, getDaySchedule, ScheduleSettings } from '@/lib/schedule';
 import { PrayerLog } from '@/lib/streaks';
+import { timeZoneFor, zonedLocalToUtc } from '@/lib/timezone';
 
 import type { AppSettings } from './PrayerContext';
 
@@ -54,14 +55,15 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return asked.granted;
 }
 
-export function deviceTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Africa/Dakar';
-}
-
-function content(r: Reminder, settings: AppSettings, log: PrayerLog): Notifications.NotificationContentInput {
+function content(
+  r: Reminder,
+  settings: AppSettings,
+  log: PrayerLog,
+  timeZone: string,
+): Notifications.NotificationContentInput {
   const name = prayerName(r.prayer, settings.names);
   const minutes = settings.reminders;
-  const hhmm = `${String(r.at.getHours()).padStart(2, '0')}:${String(r.at.getMinutes()).padStart(2, '0')}`;
+  const hhmm = formatTime(r.at, timeZone);
   switch (r.kind) {
     case 'avant':
       return {
@@ -144,19 +146,28 @@ async function scheduleNow(
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (generation !== scheduleGeneration) return;
   const now = new Date();
-  const timeZone = deviceTimeZone();
+  const timeZone = timeZoneFor(coords);
   const planned: Reminder[] = [];
   const seen = new Set<string>();
+  const start = calendarDay(now, timeZone);
   for (let i = 0; i <= DAYS_AHEAD; i++) {
-    // Midi de chaque jour : on tombe toujours après le Fadjr, donc sur la bonne journée de prière.
-    const noon = addDays(now, i);
-    noon.setHours(12, 0, 0, 0);
+    // Midi du lieu : on tombe toujours après le Fadjr, donc sur la bonne journée de prière.
+    const noon = zonedLocalToUtc(start.y, start.m, start.d + i, 12, 0, 0, timeZone);
     const s = getDaySchedule(coords.latitude, coords.longitude, noon, timeZone, schedule);
     if (seen.has(s.day)) continue;
     seen.add(s.day);
-    planned.push(...planDay(s.day, s.intervals, log[s.day], settings.reminders, now, settings.plannedTimes));
+    planned.push(...planDay(s.day, s.intervals, log[s.day], settings.reminders, now, settings.plannedTimes, timeZone));
     planned.push(
-      ...planDepartures(s.day, s.intervals, log[s.day], settings.mosque, settings.gender, now, settings.plannedTimes),
+      ...planDepartures(
+        s.day,
+        s.intervals,
+        log[s.day],
+        settings.mosque,
+        settings.gender,
+        now,
+        settings.plannedTimes,
+        timeZone,
+      ),
     );
     planned.push(...planEvening(s.day, s.intervals, log[s.day], settings.reminders, settings.eveningSeen, now));
   }
@@ -164,7 +175,7 @@ async function scheduleNow(
     if (generation !== scheduleGeneration) return;
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: content(r, settings, log),
+      content: content(r, settings, log, timeZone),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: 'prieres' },
     });
   }

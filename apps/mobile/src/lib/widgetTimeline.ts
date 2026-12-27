@@ -6,8 +6,10 @@
  * déjà écrits ici, pour que les deux plateformes disent exactement la même chose.
  */
 import { addDays, dayKey, formatTime, fromDayKey } from './dates';
-import { countPlanDays, daysBetween, FastPlan, isPlanned, noon, ramadanStatus, RamadanStatus } from './fasting';
+import { countPlanDays, daysBetween, FastPlan, isPlanned, ramadanStatus, RamadanStatus } from './fasting';
 import { getPrayerWindows, LatLng, NameMode, PrayerId, prayerName, PrayerWindow } from './prayers';
+import { calendarDay } from './schedule';
+import { timeZoneFor, zonedLocalToUtc, zonedNoon } from './timezone';
 
 /** Jours préparés d'avance. Au-delà, le widget demande d'ouvrir l'app plutôt que de montrer de vieilles heures. */
 export const WIDGET_DAYS = 7;
@@ -78,27 +80,30 @@ export type WidgetTimeline = {
 };
 
 const plural = (n: number) => `${n} ${n > 1 ? 'jours' : 'jour'}`;
-const hours = (w: PrayerWindow) => `${formatTime(w.start)} – ${formatTime(w.end)}`;
+const hours = (w: PrayerWindow, timeZone: string) =>
+  `${formatTime(w.start, timeZone)} – ${formatTime(w.end, timeZone)}`;
 
-function longDay(date: Date): string {
-  return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+function longDay(date: Date, timeZone: string): string {
+  return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone });
 }
 
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
-function midnight(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+function midnight(date: Date, timeZone: string): Date {
+  const { y, m, d } = calendarDay(date, timeZone);
+  return zonedLocalToUtc(y, m, d, 0, 0, 0, timeZone);
 }
 
 /** Prépare les moments des widgets à partir de `now`. */
 export function buildWidgetTimeline(input: WidgetInput, now: Date, days = WIDGET_DAYS): WidgetTimeline {
   const { place, names, plan } = input;
-  const today = noon(now);
+  const timeZone = timeZoneFor(place);
+  const today = zonedNoon(now, timeZone);
 
   // De la veille (Guéwé peut finir après minuit) au lendemain du dernier jour (Fadjr suivant).
   const windowsByDay = new Map<string, PrayerWindow[]>();
   const windowsOf = (date: Date) => {
-    const key = dayKey(date);
+    const key = dayKey(date, timeZone);
     let windows = windowsByDay.get(key);
     if (!windows) {
       windows = getPrayerWindows(place, date);
@@ -110,12 +115,12 @@ export function buildWidgetTimeline(input: WidgetInput, now: Date, days = WIDGET
   // Le calendrier hégirien est lent à parcourir : on garde chaque Ramadan trouvé.
   const found = [ramadanStatus(today)];
   const ramadanOn = (date: Date): RamadanStatus => {
-    let ramadan = found.find((r) => dayKey(date) <= dayKey(r.end));
+    let ramadan = found.find((r) => dayKey(date, timeZone) <= dayKey(r.end, timeZone));
     if (!ramadan) {
       ramadan = ramadanStatus(date);
       found.push(ramadan);
     }
-    const during = dayKey(date) >= dayKey(ramadan.start) && dayKey(date) <= dayKey(ramadan.end);
+    const during = dayKey(date, timeZone) >= dayKey(ramadan.start, timeZone) && dayKey(date, timeZone) <= dayKey(ramadan.end, timeZone);
     return {
       ...ramadan,
       phase: during ? 'during' : 'before',
@@ -125,13 +130,13 @@ export function buildWidgetTimeline(input: WidgetInput, now: Date, days = WIDGET
   };
 
   const countDays = plan?.kind === 'count' ? new Set(countPlanDays(plan)) : null;
-  const planned = (date: Date) => (countDays ? countDays.has(dayKey(date)) : isPlanned(plan, date));
+  const planned = (date: Date) => (countDays ? countDays.has(dayKey(date, timeZone)) : isPlanned(plan, date));
 
-  const end = midnight(addDays(today, days));
+  const end = midnight(addDays(today, days), timeZone);
   const changes = new Set<number>([now.getTime()]);
   for (let i = -1; i < days; i += 1) {
     const date = addDays(today, i);
-    changes.add(midnight(date).getTime());
+    changes.add(midnight(date, timeZone).getTime());
     for (const w of windowsOf(date)) {
       changes.add(w.start.getTime());
       changes.add(w.end.getTime());
@@ -143,12 +148,12 @@ export function buildWidgetTimeline(input: WidgetInput, now: Date, days = WIDGET
     .sort((a, b) => a - b)
     .map((at) => {
       const instant = new Date(at);
-      const date = noon(instant);
+      const date = zonedNoon(instant, timeZone);
       const around = [addDays(date, -1), date, addDays(date, 1)].map((d) => ({ date: d, windows: windowsOf(d) }));
       return {
         at,
-        ...prayerAndDay(around, instant, date, names),
-        fast: fastWidget(instant, date, windowsOf, ramadanOn, plan ? planned : null),
+        ...prayerAndDay(around, instant, date, names, timeZone),
+        fast: fastWidget(instant, date, windowsOf, ramadanOn, plan ? planned : null, timeZone),
       };
     });
 
@@ -160,6 +165,7 @@ function prayerAndDay(
   now: Date,
   today: Date,
   names: NameMode,
+  timeZone: string,
 ): { prayer: PrayerWidget; day: DayWidget } {
   const all = around.flatMap(({ date, windows }) => windows.map((w) => ({ date, w })));
   const current = all.find(({ w }) => now >= w.start && now < w.end);
@@ -173,15 +179,15 @@ function prayerAndDay(
     ? {
         label: 'En cours',
         name: prayerName(current.w.id, names),
-        hours: hours(current.w),
+        hours: hours(current.w, timeZone),
         countdownLabel: 'Il reste',
         until: current.w.end.getTime(),
-        next: { name: prayerName(next.w.id, short), time: formatTime(next.w.start) },
+        next: { name: prayerName(next.w.id, short), time: formatTime(next.w.start, timeZone) },
       }
     : {
         label: 'Prochaine prière',
         name: prayerName(next.w.id, names),
-        hours: `Entrée à ${formatTime(next.w.start)}`,
+        hours: `Entrée à ${formatTime(next.w.start, timeZone)}`,
         countdownLabel: 'Dans',
         until: next.w.start.getTime(),
       };
@@ -198,8 +204,8 @@ function prayerAndDay(
       rows: windows.map((w) => ({
         id: w.id,
         name: prayerName(w.id, short),
-        time: formatTime(w.start),
-        hours: hours(w),
+        time: formatTime(w.start, timeZone),
+        hours: hours(w, timeZone),
         state: w === current?.w ? 'current' : w === next.w ? 'next' : w.end <= now ? 'past' : 'upcoming',
       })),
     },
@@ -212,6 +218,7 @@ function fastWidget(
   windowsOf: (date: Date) => PrayerWindow[],
   ramadanOn: (date: Date) => RamadanStatus,
   planned: ((date: Date) => boolean) | null,
+  timeZone: string,
 ): FastWidget {
   const tomorrow = addDays(today, 1);
   const isRamadan = (date: Date) => ramadanOn(date).phase === 'during';
@@ -232,7 +239,7 @@ function fastWidget(
     kind: 'fasting',
     label: labelFor(date, plannedLabel),
     title: 'Fin du suhur',
-    time: formatTime(fadjr(date)),
+    time: formatTime(fadjr(date), timeZone),
     until: fadjr(date).getTime(),
     detail: detailFor(date),
     page: isRamadan(date) ? 'ramadan' : 'jeune',
@@ -245,7 +252,7 @@ function fastWidget(
       kind: 'fasting',
       label: labelFor(today, 'Jeûne aujourd’hui'),
       title: 'Rupture du jeûne',
-      time: formatTime(timis(today)),
+      time: formatTime(timis(today), timeZone),
       until: timis(today).getTime(),
       detail: detailFor(today),
       page: isRamadan(today) ? 'ramadan' : 'jeune',
@@ -262,12 +269,12 @@ function fastWidget(
   if (planned) {
     for (let i = 1; i <= PLAN_LOOKAHEAD_DAYS; i += 1) {
       const date = addDays(today, i);
-      if (dayKey(date) >= dayKey(status.start)) break;
+      if (dayKey(date, timeZone) >= dayKey(status.start, timeZone)) break;
       if (!planned(date)) continue;
       return {
         kind: 'idle',
         label: 'Prochain jeûne',
-        title: i === 1 ? 'Demain' : capitalize(longDay(date)),
+        title: i === 1 ? 'Demain' : capitalize(longDay(date, timeZone)),
         detail: detailFor(today),
         page: 'jeune',
       };
@@ -278,7 +285,7 @@ function fastWidget(
     label: 'Ramadan',
     title: status.untilStart === 1 ? 'Demain' : `Dans ${plural(status.untilStart)}`,
     // Calcul Umm al-Qura : l'observation de la lune peut décaler d'un jour.
-    detail: `Vers le ${fromDayKey(dayKey(status.start)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
+    detail: `Vers le ${fromDayKey(dayKey(status.start, timeZone), timeZone).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone })}`,
     page: 'ramadan',
   };
 }

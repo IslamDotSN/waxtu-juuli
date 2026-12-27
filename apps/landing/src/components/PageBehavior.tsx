@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import type { StoreId } from '@/config/site';
 import { LOCALE_KEY } from '@/i18n/locale-key';
 import { analyticsEnabled, type Consent, type Placement, readConsent, setConsent, startAnalytics, track } from '@/lib/analytics';
+import { startReveal } from '@/lib/reveal';
 import { externalHost } from '@/lib/source';
 
 type Props = { texts: { label: string; text: string; accept: string; refuse: string } };
 
 /**
- * Tout le JavaScript propre au site : choix de langue, mesure et bandeau de consentement.
+ * Tout le JavaScript propre au site : choix de langue, apparitions au défilement, mesure et bandeau de consentement.
  * Les boutons restent de simples liens rendus en HTML, repérés par leurs attributs `data-*`.
  */
 export function PageBehavior({ texts }: Props) {
@@ -46,6 +47,8 @@ export function PageBehavior({ texts }: Props) {
     };
   }, []);
 
+  useEffect(startReveal, []);
+
   if (!asking) return null;
 
   const answer = (consent: Consent) => {
@@ -56,7 +59,7 @@ export function PageBehavior({ texts }: Props) {
   return (
     <section
       aria-label={texts.label}
-      className="fixed inset-x-4 bottom-4 z-20 flex flex-col gap-3 rounded-2xl bg-paper p-4 shadow-[0_8px_40px_rgb(7_76_54/0.22)] sm:right-auto sm:left-6 sm:max-w-[400px]">
+      className="enter fixed inset-x-4 bottom-4 z-20 flex flex-col gap-3 rounded-2xl bg-paper p-4 shadow-[0_8px_40px_rgb(7_76_54/0.22)] sm:right-auto sm:left-6 sm:max-w-[400px]">
       <p className="text-[15px] leading-snug">{texts.text}</p>
       <div className="flex gap-3">
         <button type="button" className={button} onClick={() => answer('denied')}>

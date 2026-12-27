@@ -65,6 +65,17 @@ La connexion Supabase est obligatoire pour entrer dans l'app.
 
 Tests de l'API (lancent un vrai PostgreSQL, sans Docker) : `cd backend && ./mvnw test`.
 
+## Intégration continue
+
+GitHub Actions lance, sur chaque pull request et chaque push sur `master` :
+
+- app mobile : `npm run typecheck`, `npm run lint`, `npm test`
+- back-office : `npm run typecheck`, `npm run build`
+- site vitrine : `npm run typecheck`, `npm test`, `npm run build`
+- API : `./mvnw test`
+
+Le typecheck mobile bloque les erreurs TypeScript que Metro et EAS laissent encore passer au moment du bundle.
+
 ## Déployer l'API
 
 En production, utiliser `docker-compose.prod.yml` : il lance seulement l'API et se branche sur une base PostgreSQL déjà en place.

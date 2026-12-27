@@ -6,3 +6,6 @@ Monorepo :
 
 Les règles de séries existent des deux côtés (`apps/mobile/src/lib/streaks.ts`, `habits.ts` et
 `backend/.../stats/Streaks.java`) : un changement de règle se fait dans les deux, avec leurs tests.
+
+CI GitHub Actions (`.github/workflows/ci.yml`) : typecheck, lint et tests de l'app mobile ;
+typecheck et build du back-office et du site vitrine ; `./mvnw test` pour l'API.
