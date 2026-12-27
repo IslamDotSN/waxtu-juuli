@@ -2,12 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import ChallengeSheet from '@/components/ChallengeSheet';
 import MarkSheet from '@/components/MarkSheet';
 import ReflectionSheet from '@/components/ReflectionSheet';
 import TreasureCard from '@/components/TreasureCard';
 import { colors, fonts } from '@/constants/theme';
+import { formatDate } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { addDays, dayKey, formatCountdown, formatTime } from '@/lib/dates';
 import { plannedTime } from '@/lib/plannedTimes';
@@ -22,13 +24,6 @@ import { useRouter } from 'expo-router';
 // On peut revenir jusqu'à une semaine en arrière pour corriger un oubli.
 const MAX_PAST_DAYS = 7;
 
-const STATUS_TEXT: Record<PrayerStatus, string> = {
-  on_time: 'Priée à l’heure',
-  late: 'Priée en retard',
-  missed: 'Pas priée',
-  excused: 'Dispensée',
-};
-
 const STATUS_COLOR: Record<PrayerStatus, string> = {
   on_time: colors.green,
   late: colors.orange,
@@ -38,14 +33,9 @@ const STATUS_COLOR: Record<PrayerStatus, string> = {
 
 const range = (w: PrayerWindow) => `${formatTime(w.start)} – ${formatTime(w.end)}`;
 
-function dayTitle(offset: number, day: Date): string {
-  if (offset === 0) return 'Aujourd’hui';
-  if (offset === -1) return 'Hier';
-  return day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-}
-
 export default function LaPriere() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { place, log, settings, setStatus, setDayStatus } = usePrayer();
   const now = useNow();
   const [offset, setOffset] = useState(0);
@@ -76,6 +66,12 @@ export default function LaPriere() {
   /** Coche la prière, puis propose le bilan si la personne suit son khushu ou la mosquée. */
   const female = settings.gender === 'f';
 
+  const dayTitle = (dayOffset: number, shown: Date): string => {
+    if (dayOffset === 0) return t('common.today');
+    if (dayOffset === -1) return t('common.yesterday');
+    return formatDate(shown, { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+
   const mark = (id: PrayerId, s: PrayerStatus | null, afterwards: boolean, fromSheet: boolean) => {
     setStatus(key, id, s);
     if (s) track('Prayer Logged', { prayer: id, status: s, source: fromSheet ? 'sheet' : 'quick', past_day: offset < 0 });
@@ -93,19 +89,19 @@ export default function LaPriere() {
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
           <Text style={styles.date}>
-            {now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+            {formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}
           </Text>
           <View style={styles.cityRow}>
             <Ionicons name="location-outline" size={14} color={colors.nightMuted} />
-            <Text style={styles.city}>{place.city ?? 'Ma position'}</Text>
+            <Text style={styles.city}>{place.city ?? t('common.myLocation')}</Text>
           </View>
           <View style={styles.streakRow}>
             <Ionicons name="flame" size={40} color={colors.gold} />
             <View>
               <Text style={styles.streakValue}>
-                {streak} {streak > 1 ? 'jours' : 'jour'} de suite
+                {t('prayer.streak', { count: streak, unit: t('common.day', { count: streak }).replace(/^\d+\s/, '') })}
               </Text>
-              <Text style={styles.streakSub}>Les 5 prières chaque jour</Text>
+              <Text style={styles.streakSub}>{t('prayer.streakSub')}</Text>
             </View>
           </View>
           <View style={styles.goalTrack}>
@@ -113,8 +109,8 @@ export default function LaPriere() {
           </View>
           <Text style={styles.goalText}>
             {goal.target - streak > 0
-              ? `Encore ${goal.target - streak} ${goal.target - streak > 1 ? 'jours' : 'jour'} pour le palier de ${goal.target} jours`
-              : `Palier de ${goal.target} jours atteint`}
+              ? t('prayer.goalLeft', { count: goal.target - streak, target: goal.target })
+              : t('prayer.goalReached', { target: goal.target })}
           </Text>
         </View>
 
@@ -142,17 +138,17 @@ export default function LaPriere() {
             />
           ) : (
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>Prochaine prière</Text>
+              <Text style={styles.cardLabel}>{t('prayer.nextPrayer')}</Text>
               <Text style={styles.cardName}>{prayerName(next.id, names)}</Text>
-              <Text style={styles.cardSub}>Entrée à {formatTime(next.start)}</Text>
-              <Text style={styles.remaining}>Dans {formatCountdown(next.start.getTime() - now.getTime())}</Text>
+              <Text style={styles.cardSub}>{t('prayer.entryAt', { time: formatTime(next.start) })}</Text>
+              <Text style={styles.remaining}>{t('prayer.inCountdown', { time: formatCountdown(next.start.getTime() - now.getTime()) })}</Text>
             </View>
           )
         ) : null}
 
         <View style={styles.dayNav}>
           <Pressable
-            accessibilityLabel="Jour précédent"
+            accessibilityLabel={t('prayer.prevDay')}
             disabled={offset <= -MAX_PAST_DAYS}
             onPress={() => {
               track('Past Day Viewed', { offset: offset - 1 });
@@ -163,7 +159,7 @@ export default function LaPriere() {
           </Pressable>
           <Text style={styles.dayTitle}>{dayTitle(offset, day)}</Text>
           <Pressable
-            accessibilityLabel="Jour suivant"
+            accessibilityLabel={t('prayer.nextDay')}
             disabled={offset >= 0}
             onPress={() => setOffset(offset + 1)}
             style={styles.navBtn}>
@@ -177,16 +173,16 @@ export default function LaPriere() {
             const status = dayLog[w.id];
             const planned = plannedTime(w, settings.plannedTimes).at;
             const sub = status
-              ? STATUS_TEXT[status]
+              ? t(`status.${status}`)
               : state === 'closed'
-                ? 'Pas encore indiquée'
-                : `Prévue à ${formatTime(planned)}`;
+                ? t('prayer.notYetMarked')
+                : t('prayer.plannedAt', { time: formatTime(planned) });
             return (
               <Pressable
                 key={w.id}
                 disabled={state === 'upcoming'}
                 accessibilityRole="button"
-                accessibilityHint={state === 'upcoming' ? 'Pas encore entrée' : 'Dire si tu as prié'}
+                accessibilityHint={state === 'upcoming' ? t('prayer.notYetEntered') : t('prayer.sayIfPrayed')}
                 onPress={() => {
                   track('Prayer Sheet Opened', { prayer: w.id, past_day: offset < 0 });
                   setMarking(w.id);
@@ -216,13 +212,13 @@ export default function LaPriere() {
               }
             }}
             style={styles.excuseDay}>
-            <Text style={styles.excuseDayText}>{dayExcused ? 'Revenir à un jour normal' : 'Journée dispensée'}</Text>
+            <Text style={styles.excuseDayText}>{dayExcused ? t('prayer.resumeNormalDay') : t('prayer.excuseDay')}</Text>
           </Pressable>
         ) : null}
         <Text style={styles.hint}>
           {dayExcused
-            ? 'Cette journée est dispensée. Tu peux la remettre en jour normal.'
-            : 'Appuie sur une prière pour dire si tu l’as faite.'}
+            ? t('prayer.excusedHint')
+            : t('prayer.tapHint')}
         </Text>
       </ScrollView>
 
@@ -280,14 +276,15 @@ type CurrentProps = {
 };
 
 function CurrentCard({ window: w, name, planned, status, now, onPrayed }: CurrentProps) {
+  const { t } = useTranslation();
   const total = w.end.getTime() - w.start.getTime();
   const progress = Math.min(1, Math.max(0, (now.getTime() - w.start.getTime()) / total));
   return (
     <View style={styles.card}>
-      <Text style={styles.cardLabel}>En ce moment · {range(w)}</Text>
+      <Text style={styles.cardLabel}>{t('prayer.nowRange', { range: range(w) })}</Text>
       <Text style={styles.cardName}>{name}</Text>
-      <Text style={styles.cardSub}>Prévue à {formatTime(planned)}</Text>
-      <Text style={styles.remaining}>Il reste {formatCountdown(w.end.getTime() - now.getTime())}</Text>
+      <Text style={styles.cardSub}>{t('prayer.plannedAt', { time: formatTime(planned) })}</Text>
+      <Text style={styles.remaining}>{t('prayer.remaining', { time: formatCountdown(w.end.getTime() - now.getTime()) })}</Text>
       <View style={styles.track}>
         <View style={[styles.trackFill, { width: `${Math.round(progress * 100)}%` }]} />
       </View>
@@ -298,11 +295,11 @@ function CurrentCard({ window: w, name, planned, status, now, onPrayed }: Curren
             size={20}
             color={STATUS_COLOR[status]}
           />
-          <Text style={[styles.doneText, { color: STATUS_COLOR[status] }]}>{STATUS_TEXT[status]}</Text>
+          <Text style={[styles.doneText, { color: STATUS_COLOR[status] }]}>{t(`status.${status}`)}</Text>
         </View>
       ) : (
         <Pressable accessibilityRole="button" onPress={onPrayed} style={styles.prayBtn}>
-          <Text style={styles.prayText}>J’ai prié {name}</Text>
+          <Text style={styles.prayText}>{t('prayer.prayed', { name })}</Text>
         </Pressable>
       )}
     </View>

@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import i18n from '@/i18n';
 import { track } from '@/lib/analytics';
 import { authProviderEnabled } from '@/lib/featureFlags';
 import { supabase } from '@/lib/supabase';
@@ -29,7 +30,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 /** Google et Facebook : page de connexion dans le navigateur, puis retour dans l'app avec un code. */
 async function signInWithBrowser(provider: 'google' | 'facebook') {
-  if (!supabase) throw new Error('Connexion non configurée');
+  if (!supabase) throw new Error(i18n.t('auth.callbackMissing'));
   const redirectTo = Linking.createURL('auth/callback');
   // Sur le web, Supabase redirige l'onglet vers /auth/callback : la route échange alors le code.
   if (Platform.OS === 'web') {
@@ -52,21 +53,21 @@ async function signInWithBrowser(provider: 'google' | 'facebook') {
   }
   const { queryParams } = Linking.parse(result.url);
   const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
-  if (!code) throw new Error(String(queryParams?.error_description ?? 'Connexion annulée'));
+  if (!code) throw new Error(String(queryParams?.error_description ?? i18n.t('auth.cancelled')));
   const exchanged = await supabase.auth.exchangeCodeForSession(code);
   if (exchanged.error) throw exchanged.error;
 }
 
 /** Apple : fenêtre native d'iOS, puis Supabase vérifie le jeton d'Apple. */
 async function signInWithApple() {
-  if (!supabase) throw new Error('Connexion non configurée');
+  if (!supabase) throw new Error(i18n.t('auth.callbackMissing'));
   const credential = await AppleAuthentication.signInAsync({
     requestedScopes: [
       AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
       AppleAuthentication.AppleAuthenticationScope.EMAIL,
     ],
   });
-  if (!credential.identityToken) throw new Error('Apple n’a pas renvoyé de jeton');
+  if (!credential.identityToken) throw new Error(i18n.t('auth.appleToken'));
   const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken });
   if (error) throw error;
 }
@@ -104,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (provider: Provider) => {
-    if (!authProviderEnabled(provider)) throw new Error('Connexion désactivée');
+    if (!authProviderEnabled(provider)) throw new Error(i18n.t('auth.providerOff'));
     if (provider === 'apple') await signInWithApple();
     else await signInWithBrowser(provider);
   }, []);

@@ -7,9 +7,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { AppState, ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import PalierModal from '@/components/PalierModal';
 import { colors } from '@/constants/theme';
+import '@/i18n';
+import LanguageBridge from '@/i18n/LanguageBridge';
 import {
   flushAnalytics,
   identifyUser,
@@ -42,6 +45,7 @@ function AppTabs() {
   const pathname = usePathname();
   const flags = useFeatureFlags();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   return (
     <>
       {/* L'accueil a un en-tête sombre ; les autres onglets sont clairs. */}
@@ -62,12 +66,12 @@ function AppTabs() {
           tabBarItemStyle: { paddingTop: 2, paddingBottom: 6 },
           tabBarLabelStyle: { fontSize: 14, lineHeight: 18, marginTop: 4 },
         }}>
-        <Tabs.Screen name="index" options={{ title: 'Prière', tabBarIcon: tabIcon('time-outline', 'time') }} />
-        <Tabs.Screen name="regularite" options={{ title: 'Régularité', tabBarIcon: tabIcon('flame-outline', 'flame') }} />
+        <Tabs.Screen name="index" options={{ title: t('tabs.prayer'), tabBarIcon: tabIcon('time-outline', 'time') }} />
+        <Tabs.Screen name="regularite" options={{ title: t('tabs.regularity'), tabBarIcon: tabIcon('flame-outline', 'flame') }} />
         <Tabs.Screen
           name="jeune"
           options={{
-            title: 'Jeûne',
+            title: t('tabs.fasting'),
             href: flags.fastingTracker ? '/jeune' : null,
             tabBarIcon: tabIcon('moon-outline', 'moon'),
           }}
@@ -75,12 +79,12 @@ function AppTabs() {
         <Tabs.Screen
           name="ramadan"
           options={{
-            title: 'Ramadan',
+            title: t('tabs.ramadan'),
             href: flags.ramadanTracker ? '/ramadan' : null,
             tabBarIcon: tabIcon('star-outline', 'star'),
           }}
         />
-        <Tabs.Screen name="reglages" options={{ title: 'Réglages', tabBarIcon: tabIcon('settings-outline', 'settings') }} />
+        <Tabs.Screen name="reglages" options={{ title: t('tabs.settings'), tabBarIcon: tabIcon('settings-outline', 'settings') }} />
         {/* Pages prévues pour une prochaine version : gardées mais hors du menu. */}
         <Tabs.Screen name="les-chartes" options={{ href: null }} />
         <Tabs.Screen name="al-juma" options={{ href: null }} />
@@ -240,6 +244,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <PrayerProvider>
+        <LanguageBridge />
         <AnalyticsBridge />
         <Root />
       </PrayerProvider>

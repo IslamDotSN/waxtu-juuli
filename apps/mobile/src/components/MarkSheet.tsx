@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { PrayerStatus } from '@/lib/streaks';
@@ -20,28 +21,41 @@ type Props = {
   onClose: () => void;
 };
 
-const OPTIONS: { status: PrayerStatus; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap; color: string; soft: string }[] = [
-  { status: 'on_time', label: 'À l’heure', hint: 'Dans la plage de la prière', icon: 'checkmark', color: colors.green, soft: colors.greenSoft },
-  { status: 'late', label: 'En retard', hint: 'Après la fin de la plage', icon: 'time-outline', color: colors.orange, soft: colors.orangeSoft },
-  { status: 'missed', label: 'Pas priée', hint: 'Remet la série à zéro', icon: 'close', color: colors.red, soft: colors.redSoft },
+const OPTIONS: { status: PrayerStatus; icon: keyof typeof Ionicons.glyphMap; color: string; soft: string }[] = [
+  { status: 'on_time', icon: 'checkmark', color: colors.green, soft: colors.greenSoft },
+  { status: 'late', icon: 'time-outline', color: colors.orange, soft: colors.orangeSoft },
+  { status: 'missed', icon: 'close', color: colors.red, soft: colors.redSoft },
 ];
 
 const EXCUSED: (typeof OPTIONS)[number] = {
   status: 'excused',
-  label: 'Dispensée',
-  hint: 'Cette prière n’était pas obligatoire. La série est en pause.',
   icon: 'remove',
   color: colors.muted,
   soft: colors.chip,
 };
 
+const LABEL_KEY: Record<PrayerStatus, string> = {
+  on_time: 'mark.onTime',
+  late: 'mark.late',
+  missed: 'mark.missed',
+  excused: 'mark.excused',
+};
+
+const HINT_KEY: Record<PrayerStatus, string> = {
+  on_time: 'mark.onTimeHint',
+  late: 'mark.lateHint',
+  missed: 'mark.missedHint',
+  excused: 'mark.excusedHint',
+};
+
 /** Dire si on a prié : c'est la seule chose que fait un appui sur une prière de l'accueil. */
 export default function MarkSheet({ visible, name, range, isOpen, canExcuse, status, onSelect, onClose }: Props) {
+  const { t } = useTranslation();
   const closed = canExcuse ? [...OPTIONS, EXCUSED] : OPTIONS;
   const open = canExcuse ? [OPTIONS[0], EXCUSED] : OPTIONS.slice(0, 1);
   const options = isOpen ? open : closed;
   return (
-    <Sheet visible={visible} title={`As-tu prié ${name} ?`} subtitle={`Plage : ${range}`} onClose={onClose}>
+    <Sheet visible={visible} title={t('mark.title', { name })} subtitle={t('mark.range', { range })} onClose={onClose}>
       <View style={styles.list}>
         {options.map((o) => {
           const selected = status === o.status;
@@ -56,8 +70,8 @@ export default function MarkSheet({ visible, name, range, isOpen, canExcuse, sta
                 <Ionicons name={o.icon} size={20} color="#fff" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.label}>{isOpen ? 'Oui, j’ai prié' : o.label}</Text>
-                <Text style={styles.hint}>{o.hint}</Text>
+                <Text style={styles.label}>{isOpen ? t('mark.yesPrayed') : t(LABEL_KEY[o.status])}</Text>
+                <Text style={styles.hint}>{t(HINT_KEY[o.status])}</Text>
               </View>
             </Pressable>
           );
@@ -65,10 +79,10 @@ export default function MarkSheet({ visible, name, range, isOpen, canExcuse, sta
       </View>
       {status ? (
         <Pressable accessibilityRole="button" onPress={() => onSelect(null)} style={styles.clear}>
-          <Text style={styles.clearText}>Effacer ma réponse</Text>
+          <Text style={styles.clearText}>{t('mark.clear')}</Text>
         </Pressable>
       ) : null}
-      <Text style={styles.note}>Personne d’autre ne voit tes réponses. Sois honnête avec toi-même.</Text>
+      <Text style={styles.note}>{t('mark.privacy')}</Text>
     </Sheet>
   );
 }

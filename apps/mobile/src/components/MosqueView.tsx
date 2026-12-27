@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
+import { weekdayLetters } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { mosqueReminders, pickReminder } from '@/lib/content';
 import { dayKey } from '@/lib/dates';
@@ -21,8 +23,6 @@ import { useNow } from '@/state/useNow';
 
 import MosqueSheet from './MosqueSheet';
 
-const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
 const CELL: Record<PrayPlace | 'none' | 'future', object> = {
   mosque: { backgroundColor: colors.night },
   group: { backgroundColor: '#9fd2b1' },
@@ -33,6 +33,7 @@ const CELL: Record<PrayPlace | 'none' | 'future', object> = {
 
 /** Onglet Mosquée de la régularité : l'objectif de la semaine et les paliers. */
 export default function MosqueView({ header }: { header: ReactNode }) {
+  const { t } = useTranslation();
   const { place, reflections, settings, updateSettings } = usePrayer();
   const now = useNow(60_000);
   const [editing, setEditing] = useState(false);
@@ -45,12 +46,8 @@ export default function MosqueView({ header }: { header: ReactNode }) {
       <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
         {header}
         <View style={styles.card}>
-          <Text style={styles.h2}>{female ? 'Prier en groupe' : 'Prier plus à la mosquée'}</Text>
-          <Text style={styles.body}>
-            {female
-              ? 'Facultatif. Ta prière à la maison est pleinement valable. Si tu le souhaites, fixe-toi un objectif de prières en groupe, à la maison ou à la mosquée.'
-              : 'Fixe-toi un petit objectif par semaine, puis monte par paliers. On te prévient quand il est temps de partir.'}
-          </Text>
+          <Text style={styles.h2}>{female ? t('mosque.titleF') : t('mosque.titleM')}</Text>
+          <Text style={styles.body}>{female ? t('mosque.bodyF') : t('mosque.bodyM')}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -58,7 +55,7 @@ export default function MosqueView({ header }: { header: ReactNode }) {
               setEditing(true);
             }}
             style={styles.primary}>
-            <Text style={styles.primaryText}>Commencer</Text>
+            <Text style={styles.primaryText}>{t('common.start')}</Text>
           </Pressable>
         </View>
         {editing ? <MosqueSheet onClose={() => setEditing(false)} /> : null}
@@ -78,34 +75,35 @@ export default function MosqueView({ header }: { header: ReactNode }) {
   const fadjr = weekCount(reflections, today, places, ['fadjr']);
   const guewe = weekCount(reflections, today, places, ['guewe']);
   const reminder = pickReminder(mosqueReminders(settings.gender), keys[0]);
-  const what = female ? 'en groupe' : 'à la mosquée';
+  const what = female ? t('reflection.inGroup') : t('reflection.atMosque');
+  const weekdays = weekdayLetters();
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
       {header}
 
       <View style={[styles.card, styles.hero]}>
-        <Text style={styles.heroLabel}>Cette semaine</Text>
+        <Text style={styles.heroLabel}>{t('mosque.thisWeek')}</Text>
         <View style={styles.heroRow}>
           <Text style={styles.heroValue}>
             {count} / {goal}
           </Text>
-          <Text style={styles.heroText}>prières {what}</Text>
+          <Text style={styles.heroText}>{t('mosque.prayersWhere', { where: what })}</Text>
         </View>
         <View style={styles.heroTrack}>
           <View style={[styles.heroFill, { width: `${Math.min(1, count / goal) * 100}%` }]} />
         </View>
         <Text style={styles.heroLabel}>
-          {left > 0 ? `Encore ${left} avant dimanche soir` : 'Objectif de la semaine atteint, qu’Allah l’accepte.'}
+          {left > 0 ? t('mosque.left', { count: left }) : t('mosque.goalReached')}
         </Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.h2}>Ta semaine</Text>
+        <Text style={styles.h2}>{t('mosque.yourWeek')}</Text>
         <View style={styles.week}>
           {keys.map((k, i) => (
             <View key={k} style={styles.weekDay}>
-              <Text style={[styles.small, k === todayKey && { color: colors.greenDark }]}>{WEEKDAYS[i]}</Text>
+              <Text style={[styles.small, k === todayKey && { color: colors.greenDark }]}>{weekdays[i]}</Text>
               {PRAYER_IDS.map((id) => {
                 const p = reflections[k]?.[id]?.place;
                 const kind = p ?? (k > todayKey ? 'future' : 'none');
@@ -115,9 +113,9 @@ export default function MosqueView({ header }: { header: ReactNode }) {
           ))}
         </View>
         <View style={styles.legend}>
-          <Legend style={CELL.mosque} label="Mosquée" />
-          <Legend style={CELL.group} label="En groupe" />
-          <Legend style={CELL.alone} label={female ? 'Seule' : 'Seul'} />
+          <Legend style={CELL.mosque} label={t('mosque.legendMosque')} />
+          <Legend style={CELL.group} label={t('mosque.legendGroup')} />
+          <Legend style={CELL.alone} label={female ? t('reflection.aloneF') : t('reflection.aloneM')} />
         </View>
       </View>
 
@@ -130,10 +128,10 @@ export default function MosqueView({ header }: { header: ReactNode }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.body}>
             {canLevelUp
-              ? `${streakWeeks} semaines d’affilée à l’objectif. Prêt pour ${next} par semaine ?`
+              ? t('mosque.levelReady', { count: streakWeeks, next })
               : next
-                ? `${streakWeeks} ${streakWeeks > 1 ? 'semaines' : 'semaine'} d’affilée à l’objectif sur ${WEEKS_TO_LEVEL_UP}, puis tu pourras passer à ${next} par semaine.`
-                : 'Tu vises toutes les prières. Que ce soit dans la durée.'}
+                ? t('mosque.levelProgress', { count: streakWeeks, total: WEEKS_TO_LEVEL_UP, next })
+                : t('mosque.allPrayers')}
           </Text>
           {canLevelUp ? (
             <Pressable
@@ -143,7 +141,7 @@ export default function MosqueView({ header }: { header: ReactNode }) {
                 updateSettings({ mosque: { ...mosque, weeklyGoal: next! } });
               }}
               style={styles.levelUp}>
-              <Text style={styles.primaryText}>Passer à {next} par semaine</Text>
+              <Text style={styles.primaryText}>{t('mosque.raise', { count: next })}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -152,11 +150,11 @@ export default function MosqueView({ header }: { header: ReactNode }) {
       <View style={styles.pair}>
         <View style={[styles.tile, { backgroundColor: colors.night }]}>
           <Text style={[styles.small, { color: colors.nightMuted }]}>{prayerName('fadjr', settings.names)} {what}</Text>
-          <Text style={[styles.tileValue, { color: '#fff' }]}>{fadjr} fois</Text>
+          <Text style={[styles.tileValue, { color: '#fff' }]}>{t('mosque.times', { count: fadjr })}</Text>
         </View>
         <View style={styles.tile}>
           <Text style={styles.small}>{prayerName('guewe', settings.names)} {what}</Text>
-          <Text style={styles.tileValue}>{guewe} fois</Text>
+          <Text style={styles.tileValue}>{t('mosque.times', { count: guewe })}</Text>
         </View>
       </View>
 
@@ -167,10 +165,10 @@ export default function MosqueView({ header }: { header: ReactNode }) {
 
       <Pressable accessibilityRole="button" onPress={() => setEditing(true)} style={[styles.card, styles.mosqueRow]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.h2}>{mosque.name.trim() || 'Ma mosquée'}</Text>
+          <Text style={styles.h2}>{mosque.name.trim() || t('mosque.myMosque')}</Text>
           <Text style={styles.small}>
-            {mosque.travelMinutes} min de trajet ·{' '}
-            {mosque.alertPrayers.length ? `alerte de départ pour ${mosque.alertPrayers.length} prière(s)` : 'pas d’alerte de départ'}
+            {t('mosque.travel', { count: mosque.travelMinutes })} ·{' '}
+            {mosque.alertPrayers.length ? t('mosque.alerts', { count: mosque.alertPrayers.length }) : t('mosque.noAlert')}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />

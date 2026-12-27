@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 
@@ -14,6 +15,7 @@ type Props = {
 
 /** Carte du coffret : progression sans révéler les cadeaux encore voilés. */
 export default function ChestProgressCard({ title, owned, total, onPress }: Props) {
+  const { t } = useTranslation();
   const slots = Math.max(total, 1);
   const body = (
     <>
@@ -21,10 +23,8 @@ export default function ChestProgressCard({ title, owned, total, onPress }: Prop
         <Image source={CLOSED} style={styles.thumb} resizeMode="cover" />
       </View>
       <View style={styles.copy}>
-        <Text style={styles.title}>Coffret · {title}</Text>
-        <Text style={styles.meta}>
-          {owned} cadeau{owned > 1 ? 'x' : ''} sur {total}
-        </Text>
+        <Text style={styles.title}>{t('treasures.chest', { title })}</Text>
+        <Text style={styles.meta}>{t('treasures.giftsOf', { count: owned, owned, total })}</Text>
         <View style={styles.dots}>
           {Array.from({ length: slots }, (_, i) => (
             <View key={i} style={[styles.dot, i < owned && styles.dotOn]} />

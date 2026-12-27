@@ -1,0 +1,20 @@
+{
+  "fr": {
+    "home": {
+      "width": 780,
+      "height": 1688
+    },
+    "mark": {
+      "width": 780,
+      "height": 805
+    },
+    "regularity": {
+      "width": 780,
+      "height": 1050
+    },
+    "time": {
+      "width": 780,
+      "height": 874
+    }
+  }
+}

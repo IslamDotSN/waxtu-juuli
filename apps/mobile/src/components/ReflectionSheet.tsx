@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
-import { KHUSHU_REMINDERS, mosqueReminders, pickReminder } from '@/lib/content';
+import { khushuReminders, mosqueReminders, pickReminder } from '@/lib/content';
 import { fromDayKey } from '@/lib/dates';
 import {
   countedPlaces,
@@ -36,24 +37,27 @@ type Props = {
   onOpenChallenge?: () => void;
 };
 
-export const PHASE_LABEL: Record<KhushuPhase, string> = { start: 'Début', middle: 'Milieu', end: 'Fin' };
+export function phaseLabel(phase: KhushuPhase, t: (key: string) => string): string {
+  return t(`reflection.${phase}`);
+}
 
-function placeChoices(female: boolean): [PrayPlace, string][] {
+function placeChoices(female: boolean, t: (key: string) => string): [PrayPlace, string][] {
   return female
     ? [
-        ['alone', 'Seule'],
-        ['group', 'En groupe à la maison'],
-        ['mosque', 'À la mosquée'],
+        ['alone', t('reflection.aloneF')],
+        ['group', t('reflection.groupHome')],
+        ['mosque', t('reflection.mosque')],
       ]
     : [
-        ['mosque', 'À la mosquée'],
-        ['group', 'En groupe ailleurs'],
-        ['alone', 'Seul'],
+        ['mosque', t('reflection.mosque')],
+        ['group', t('reflection.groupElsewhere')],
+        ['alone', t('reflection.aloneM')],
       ];
 }
 
 /** Bilan juste après « J'ai prié » : où, et la concentration au début, au milieu et à la fin. */
 export default function ReflectionSheet({ day, prayer, name, afterwards, onClose, onOpenChallenge }: Props) {
+  const { t } = useTranslation();
   const { reflections, settings, setReflection } = usePrayer();
   const existing = reflections[day]?.[prayer];
   const askPlace = settings.mosque.enabled;
@@ -97,12 +101,12 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
   }
 
   return (
-    <Sheet visible title="Comment était ta prière ?" subtitle={name} onClose={onClose}>
+    <Sheet visible title={t('reflection.title')} subtitle={name} onClose={onClose}>
       {askPlace ? (
         <View style={styles.block}>
-          <Text style={styles.label}>{female ? 'Comment as-tu prié ?' : 'Où as-tu prié ?'}</Text>
+          <Text style={styles.label}>{female ? t('reflection.howPrayed') : t('reflection.wherePrayed')}</Text>
           <View style={styles.places}>
-            {placeChoices(female).map(([id, label]) => {
+            {placeChoices(female, t).map(([id, label]) => {
               const on = place === id;
               return (
                 <Pressable
@@ -122,12 +126,12 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
       {askKhushu ? (
         <View style={styles.block}>
           <View style={styles.labelRow}>
-            <Text style={styles.label}>Ta concentration</Text>
-            <Text style={styles.legend}>1 absent · 5 pleinement présent</Text>
+            <Text style={styles.label}>{t('reflection.concentration')}</Text>
+            <Text style={styles.legend}>{t('reflection.legend')}</Text>
           </View>
           {PHASES.map((phase) => (
             <View key={phase} style={styles.scoreRow}>
-              <Text style={styles.phase}>{PHASE_LABEL[phase]}</Text>
+              <Text style={styles.phase}>{phaseLabel(phase, t)}</Text>
               <View style={styles.dots}>
                 {[1, 2, 3, 4, 5].map((n) => {
                   const v = score[phase];
@@ -137,7 +141,7 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
                     <Pressable
                       key={n}
                       accessibilityRole="button"
-                      accessibilityLabel={`${PHASE_LABEL[phase]} : ${n} sur 5`}
+                      accessibilityLabel={t('reflection.scoreA11y', { phase: phaseLabel(phase, t), n })}
                       accessibilityState={{ selected }}
                       onPress={() => setScore({ ...score, [phase]: n })}
                       style={[styles.dot, below && styles.dotBelow, selected && styles.dotOn]}>
@@ -150,7 +154,7 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
           ))}
           {afterwards ? (
             <Pressable accessibilityRole="button" onPress={() => save(true)} style={styles.unsure}>
-              <Text style={styles.unsureText}>Je ne me souviens plus</Text>
+              <Text style={styles.unsureText}>{t('reflection.unsure')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -161,7 +165,7 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
         disabled={!canSave}
         onPress={() => save()}
         style={[styles.primary, !canSave && { opacity: 0.4 }]}>
-        <Text style={styles.primaryText}>Enregistrer</Text>
+        <Text style={styles.primaryText}>{t('common.save')}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -170,7 +174,7 @@ export default function ReflectionSheet({ day, prayer, name, afterwards, onClose
           onClose();
         }}
         style={styles.secondary}>
-        <Text style={styles.secondaryText}>Passer</Text>
+        <Text style={styles.secondaryText}>{t('common.skip')}</Text>
       </Pressable>
     </Sheet>
   );
@@ -188,6 +192,7 @@ type DoneProps = {
 
 /** Fin du bilan : ce qui encourage, puis on ferme. */
 function Done({ day, prayer, name, score, place, onClose, onOpenChallenge }: DoneProps) {
+  const { t } = useTranslation();
   const { reflections, settings } = usePrayer();
   const date = fromDayKey(day);
   const streak = reflectionStreak(reflections, date);
@@ -196,20 +201,24 @@ function Done({ day, prayer, name, score, place, onClose, onOpenChallenge }: Don
   const inGroup = place && places.includes(place);
   const week = weekCount(reflections, date, places);
   const seed = `${day}:${prayer}`;
-  const reminder = inGroup ? pickReminder(mosqueReminders(settings.gender), seed) : pickReminder(KHUSHU_REMINDERS, seed);
+  const reminder = inGroup ? pickReminder(mosqueReminders(settings.gender), seed) : pickReminder(khushuReminders(), seed);
   const weak = score ? weakestPhase(score) : null;
 
   return (
-    <Sheet visible title="Bilan enregistré" subtitle={name} onClose={onClose}>
+    <Sheet visible title={t('reflection.saved')} subtitle={name} onClose={onClose}>
       <View style={styles.block}>
         {score ? (
           <Text style={styles.body}>
-            {streak > 1 ? `Tu fais ton bilan depuis ${streak} jours d’affilée.` : 'Premier jour de bilan. Continue demain.'}
+            {streak > 1 ? t('reflection.streak', { count: streak }) : t('reflection.firstDay')}
           </Text>
         ) : null}
         {settings.mosque.enabled && inGroup ? (
           <Text style={styles.body}>
-            Cette semaine : {week} sur {settings.mosque.weeklyGoal} {settings.gender === 'f' ? 'en groupe' : 'à la mosquée'}.
+            {t('reflection.weekCount', {
+              count: week,
+              goal: settings.mosque.weeklyGoal,
+              where: settings.gender === 'f' ? t('reflection.inGroup') : t('reflection.atMosque'),
+            })}
           </Text>
         ) : null}
       </View>
@@ -220,23 +229,23 @@ function Done({ day, prayer, name, score, place, onClose, onOpenChallenge }: Don
             {PHASES.map((p) => (
               <View key={p} style={styles.compareCol}>
                 <Text style={[styles.compareValue, p === weak && { color: colors.orange }]}>{score[p]}</Text>
-                <Text style={styles.compareLabel}>{PHASE_LABEL[p]}</Text>
+                <Text style={styles.compareLabel}>{phaseLabel(p, t)}</Text>
                 {average && average.count > 1 ? (
-                  <Text style={styles.compareAvg}>moy. {formatAverage(average[p])}</Text>
+                  <Text style={styles.compareAvg}>{t('reflection.average', { value: formatAverage(average[p]) })}</Text>
                 ) : null}
               </View>
             ))}
           </View>
           <Text style={styles.body}>
             {overall(score) <= 2
-              ? 'Une prière difficile, notée honnêtement : c’est déjà un pas. L’effort compte.'
+              ? t('reflection.hard')
               : weak === 'middle'
-                ? 'Le milieu a décroché, comme souvent. C’est là que ton défi peut aider.'
-                : `Cette fois, c’est ${weak === 'start' ? 'le début' : 'la fin'} qui a été le plus difficile.`}
+                ? t('reflection.middleDropped')
+                : t('reflection.weakPhase', { phase: weak === 'start' ? t('reflection.theStart') : t('reflection.theEnd') })}
           </Text>
           {onOpenChallenge && !settings.challenge ? (
             <Pressable accessibilityRole="button" onPress={onOpenChallenge}>
-              <Text style={styles.link}>Choisir un défi pour la semaine</Text>
+              <Text style={styles.link}>{t('reflection.chooseChallenge')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -249,7 +258,7 @@ function Done({ day, prayer, name, score, place, onClose, onOpenChallenge }: Don
 
       <Pressable accessibilityRole="button" onPress={onClose} style={styles.primary}>
         <Ionicons name="checkmark" size={20} color="#fff" />
-        <Text style={styles.primaryText}>Fermer</Text>
+        <Text style={styles.primaryText}>{t('common.close')}</Text>
       </Pressable>
     </Sheet>
   );

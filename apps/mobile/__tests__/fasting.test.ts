@@ -1,5 +1,6 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 
+import i18n from '../src/i18n';
 import { dayKey } from '../src/lib/dates';
 import {
   FastLog,
@@ -14,6 +15,10 @@ import {
 } from '../src/lib/fasting';
 
 const day = (year: number, month: number, date: number) => new Date(year, month - 1, date, 12);
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
 
 describe('plan de jeûne', () => {
   const weekdays: FastPlan = { kind: 'weekdays', weekdays: [1, 4], start: '2026-12-21', end: null };

@@ -1,0 +1,71 @@
+# Site d'Aflaha
+
+Page vitrine statique, en français et en anglais, qui mène au téléchargement de l'app.
+Next.js (export statique), Tailwind CSS, next-intl, Lucide, Mixpanel. Ni backend ni base de données.
+
+```bash
+npm install
+npm run dev         # http://localhost:3100
+npm test            # tests
+npm run typecheck
+npm run build       # site prêt à héberger dans out/
+npm run preview     # sert out/ en local
+```
+
+## Avant la mise en ligne
+
+- [ ] `NEXT_PUBLIC_SITE_URL` : l'adresse du site. Sans elle, pas de QR code et la page demande à ne pas être indexée.
+- [ ] `src/config/site.ts` : politique de confidentialité, conditions d'utilisation, assistance. Un lien à `null` n'est pas affiché.
+- [ ] `assets/screens/` : remplacer les images issues des maquettes par de vraies captures.
+- [ ] `NEXT_PUBLIC_MIXPANEL_TOKEN` : sans lui, ni mesure ni bandeau. Citer cette mesure dans la politique de confidentialité.
+
+## Publier l'app sur un store
+
+Dans `src/config/site.ts`, remplacer `url: null` par l'adresse du store, puis reconstruire le site.
+Le bouton « Bientôt disponible » devient le badge officiel, partout sur la page.
+
+Le système du visiteur est lu avant l'affichage (`src/lib/platform.ts`), puis `globals.css` choisit les boutons.
+Il n'y a jamais de redirection vers un store.
+
+## Changer les captures
+
+Mettre les images dans `assets/screens/<langue>/`, puis lancer `npm run images`. Largeur conseillée : 780 px ou plus.
+
+| Fichier | Où | Contenu |
+| --- | --- | --- |
+| `home` | haut de page | écran d'accueil entier |
+| `mark` | Préservez vos prières | feuille pour cocher une prière, recadrée |
+| `regularity` | Progressez à votre rythme | série, paliers et calendrier, recadrés |
+| `time` | Choisissez votre heure | feuille de choix de l'heure, recadrée |
+| `khushu` | Cultivez votre présence | bilan de khushu, recadré (manquant : le texte s'affiche seul) |
+
+Une langue sans capture utilise celle du français.
+
+## Ajouter une langue
+
+1. Copier `messages/fr.json` et traduire.
+2. Ajouter la langue dans `src/i18n/locales.ts`.
+3. Ajouter ses badges officiels dans `public/badges/` (`app-store-xx.svg`, `google-play-xx.png`).
+
+`/` envoie vers la langue déjà choisie, sinon vers celle du navigateur. `/fr/` et `/en/` ne redirigent jamais.
+
+## Mesure d'audience
+
+Rien n'est chargé ni envoyé avant l'accord du visiteur. Un refus, ou le signal Global Privacy Control, coupe tout.
+Le choix se modifie depuis le pied de page. Les données vont chez Mixpanel, région Europe, sans adresse IP.
+
+| Événement | Propriétés en plus |
+| --- | --- |
+| `landing_page_viewed` | |
+| `store_download_clicked` | `store`, `placement` (`header`, `hero`, `footer`) |
+| `qr_code_displayed` | |
+| `language_changed` | `from`, `to` |
+
+Tous portent `os`, `language`, `traffic_source` (domaine seul) et les paramètres `utm_*` présents.
+
+## Déployer
+
+Commande `npm run build`, dossier à publier `out/`, sur n'importe quel hébergeur statique
+(Cloudflare Pages, Netlify, Vercel, Nginx). Dossier racine du projet : `apps/landing`.
+Le site doit être servi à la racine d'un domaine, avec `404.html` comme page d'erreur.
+Les variables `NEXT_PUBLIC_*` sont lues pendant la construction : reconstruire après un changement.

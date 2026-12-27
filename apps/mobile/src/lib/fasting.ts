@@ -1,3 +1,5 @@
+import i18n, { formatDate, weekdayLong } from '@/i18n';
+
 import { addDays, dayKey, fromDayKey } from './dates';
 
 /** Jours notés comme jeûnés, indexés par AAAA-MM-JJ. */
@@ -18,8 +20,6 @@ export type FastPlan =
       /** Jours de la semaine sans jeûne (0 = dimanche). Absent sur les anciens plans. */
       skipWeekdays?: number[];
     };
-
-const WEEKDAY_NAMES = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 const hijri = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
   day: 'numeric',
@@ -171,26 +171,33 @@ export function planSummary(plan: FastPlan): string {
   if (plan.kind === 'weekdays') {
     const days = [...plan.weekdays]
       .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
-      .map((day) => WEEKDAY_NAMES[day]);
-    const list = days.length === 1 ? days[0] : `${days.slice(0, -1).join(', ')} et ${days[days.length - 1]}`;
-    const end = plan.end ? `jusqu’au ${formatLong(plan.end)}` : 'sans date de fin';
-    return `${capitalize(list)}, ${end}`;
+      .map((day) => weekdayLong(day));
+    const list =
+      days.length === 1 ? days[0] : i18n.t('fasting.listAnd', { head: days.slice(0, -1).join(', '), last: days[days.length - 1] });
+    const end = plan.end ? i18n.t('fasting.summaryUntil', { date: formatLong(plan.end) }) : i18n.t('fasting.summaryNoEnd');
+    return i18n.t('fasting.summaryWeekdays', { days: capitalize(list), end });
   }
-  const rhythm = plan.rhythm === 'alternate' ? 'un jour sur deux' : 'd’affilée';
+  const rhythm = plan.rhythm === 'alternate' ? i18n.t('fasting.rhythmAlternate') : i18n.t('fasting.rhythmConsecutive');
   const skipped = [...(plan.skipWeekdays ?? [])]
     .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
-    .map((day) => WEEKDAY_NAMES[day]);
+    .map((day) => weekdayLong(day));
   const except =
     skipped.length === 0
       ? ''
       : skipped.length === 1
-        ? `, sauf le ${skipped[0]}`
-        : `, sauf ${skipped.slice(0, -1).join(', ')} et ${skipped[skipped.length - 1]}`;
-  return `${plan.days} ${plan.days > 1 ? 'jours' : 'jour'} ${rhythm}, à partir du ${formatLong(plan.start)}${except}`;
+        ? i18n.t('fasting.exceptOne', { day: skipped[0] })
+        : i18n.t('fasting.exceptMany', { days: skipped.slice(0, -1).join(', '), last: skipped[skipped.length - 1] });
+  return i18n.t('fasting.summaryCount', {
+    count: plan.days,
+    unit: i18n.t('common.day', { count: plan.days }).replace(/^\d+\s/, ''),
+    rhythm,
+    date: formatLong(plan.start),
+    except,
+  });
 }
 
 function formatLong(key: string): string {
-  return fromDayKey(key).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return formatDate(fromDayKey(key), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function capitalize(value: string): string {

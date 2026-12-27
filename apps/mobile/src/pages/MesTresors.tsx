@@ -4,6 +4,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { chestArt } from '@/lib/chestArt';
@@ -19,6 +20,7 @@ function unopenedCount(chest: TreasureChestCard): number {
 
 /** Collection personnelle : uniquement les coffrets déjà découverts. */
 export default function MesTresors() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const flags = useFeatureFlags();
@@ -37,32 +39,28 @@ export default function MesTresors() {
     <View style={styles.page}>
       <ScrollView contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}>
         <View style={{ paddingTop: insets.top + 4 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.back}>
             <Ionicons name="chevron-back" size={24} color={colors.greenDark} />
           </Pressable>
           <ImageBackground source={HEADER} style={styles.hero} contentFit="cover">
-            <Text style={styles.h1}>Mes trésors</Text>
-            <Text style={styles.count}>
-              {chests.length} coffret{chests.length > 1 ? 's' : ''} découvert{chests.length > 1 ? 's' : ''}
-            </Text>
+            <Text style={styles.h1}>{t('treasures.collection')}</Text>
+            <Text style={styles.count}>{t('treasures.discovered', { count: chests.length })}</Text>
           </ImageBackground>
         </View>
 
         <View style={styles.sort}>
           <Pressable onPress={() => setSort('recent')} style={[styles.chip, sort === 'recent' && styles.chipOn]}>
-            <Text style={[styles.chipText, sort === 'recent' && styles.chipTextOn]}>Découverte</Text>
+            <Text style={[styles.chipText, sort === 'recent' && styles.chipTextOn]}>{t('treasures.sortRecent')}</Text>
           </Pressable>
           <Pressable onPress={() => setSort('progress')} style={[styles.chip, sort === 'progress' && styles.chipOn]}>
-            <Text style={[styles.chipText, sort === 'progress' && styles.chipTextOn]}>Progression</Text>
+            <Text style={[styles.chipText, sort === 'progress' && styles.chipTextOn]}>{t('treasures.sortProgress')}</Text>
           </Pressable>
         </View>
 
         {chests.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Aucun coffret pour l’instant</Text>
-            <Text style={styles.emptyText}>
-              Trois journées avec les cinq prières à l’heure ouvrent un premier cadeau. Le coffret se révèle alors.
-            </Text>
+            <Text style={styles.emptyTitle}>{t('treasures.emptyTitle')}</Text>
+            <Text style={styles.emptyText}>{t('treasures.emptyText')}</Text>
           </View>
         ) : (
           <View style={styles.grid}>
@@ -76,12 +74,10 @@ export default function MesTresors() {
                   {waiting > 0 ? (
                     <View style={styles.wait}>
                       <Ionicons name="gift-outline" size={14} color="#b0893e" />
-                      <Text style={styles.waitText}>
-                        {waiting} à ouvrir
-                      </Text>
+                      <Text style={styles.waitText}>{t('treasures.toOpen', { count: waiting })}</Text>
                     </View>
                   ) : null}
-                  <Text style={styles.meta}>{c.completed ? 'Coffret complété' : `${c.owned}/${c.total} cadeaux`}</Text>
+                  <Text style={styles.meta}>{c.completed ? t('treasures.completed') : t('treasures.gifts', { owned: c.owned, total: c.total })}</Text>
                   <View style={styles.dots}>
                     {Array.from({ length: Math.max(c.total, 1) }, (_, slot) => (
                       <View key={slot} style={[styles.dot, slot < c.owned && styles.dotOn]} />

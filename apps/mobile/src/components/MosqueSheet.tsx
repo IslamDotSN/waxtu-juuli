@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
@@ -13,6 +14,7 @@ const TRAVEL_CHOICES = [2, 5, 10, 15, 20];
 
 /** Activer et régler la prière à la mosquée : la mosquée, le trajet, l'objectif et les alertes de départ. */
 export default function MosqueSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const { settings, updateSettings } = usePrayer();
   const female = settings.gender === 'f';
   const current = settings.mosque;
@@ -37,28 +39,28 @@ export default function MosqueSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       visible
-      title={female ? 'Prier en groupe' : 'Prier à la mosquée'}
-      subtitle="On commence petit, puis on monte par paliers."
+      title={female ? t('mosque.sheetTitleF') : t('mosque.sheetTitleM')}
+      subtitle={t('mosque.sheetSub')}
       onClose={onClose}>
       <View style={styles.block}>
-        <Text style={styles.label}>Ta mosquée</Text>
+        <Text style={styles.label}>{t('mosque.yourMosque')}</Text>
         <TextInput
           value={draft.name}
           onChangeText={(name) => set({ name })}
-          placeholder="Ex. la mosquée du quartier"
+          placeholder={t('mosque.placeholder')}
           placeholderTextColor={colors.muted}
-          accessibilityLabel="Nom de ta mosquée"
+          accessibilityLabel={t('mosque.nameA11y')}
           style={styles.input}
         />
       </View>
 
       <View style={styles.block}>
-        <Text style={styles.label}>Temps pour y aller</Text>
+        <Text style={styles.label}>{t('mosque.travelTime')}</Text>
         <View style={styles.row}>
           {TRAVEL_CHOICES.map((v) => (
             <Chip
               key={v}
-              label={v === 20 ? '20+ min' : `${v} min`}
+              label={v === 20 ? '20+ min' : t('common.minutes', { count: v })}
               on={draft.travelMinutes === v}
               onPress={() => set({ travelMinutes: v })}
             />
@@ -67,21 +69,19 @@ export default function MosqueSheet({ onClose }: { onClose: () => void }) {
       </View>
 
       <View style={styles.block}>
-        <Text style={styles.label}>Ton objectif, par semaine</Text>
+        <Text style={styles.label}>{t('mosque.weeklyGoal')}</Text>
         <View style={styles.row}>
           {MOSQUE_GOALS.slice(0, 4).map((g) => (
             <Chip key={g} label={`${g}`} on={draft.weeklyGoal === g} onPress={() => set({ weeklyGoal: g })} />
           ))}
         </View>
         <Text style={styles.hint}>
-          {female
-            ? 'Prières en groupe, à la maison ou à la mosquée.'
-            : 'Prières à la mosquée. Al-Jumu’a le vendredi en plus.'}
+          {female ? t('mosque.hintF') : t('mosque.hintM')}
         </Text>
       </View>
 
       <View style={styles.block}>
-        <Text style={styles.label}>M’alerter quand il faut partir pour</Text>
+        <Text style={styles.label}>{t('mosque.alertFor')}</Text>
         <View style={styles.row}>
           {PRAYER_IDS.map((id) => (
             <Chip
@@ -92,11 +92,11 @@ export default function MosqueSheet({ onClose }: { onClose: () => void }) {
             />
           ))}
         </View>
-        <Text style={styles.hint}>À ton heure de prière, moins le trajet, moins 5 minutes.</Text>
+        <Text style={styles.hint}>{t('mosque.alertHint')}</Text>
       </View>
 
       <Pressable accessibilityRole="button" onPress={save} style={styles.primary}>
-        <Text style={styles.primaryText}>{current.enabled ? 'Enregistrer' : 'Commencer'}</Text>
+        <Text style={styles.primaryText}>{current.enabled ? t('common.save') : t('common.start')}</Text>
       </Pressable>
       {current.enabled ? (
         <Pressable
@@ -107,7 +107,7 @@ export default function MosqueSheet({ onClose }: { onClose: () => void }) {
             onClose();
           }}
           style={styles.secondary}>
-          <Text style={styles.secondaryText}>Désactiver</Text>
+          <Text style={styles.secondaryText}>{t('common.disable')}</Text>
         </Pressable>
       ) : null}
     </Sheet>

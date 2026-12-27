@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { formatTime } from '@/lib/dates';
@@ -23,6 +24,7 @@ type Props = {
 
 /** Choisir à quelle heure on prévoit de prier, dans la plage. Ouvert depuis Réglages. */
 export default function TimeSheet({ name, window: w, initial, onSave, onClose }: Props) {
+  const { t } = useTranslation();
   const [at, setAt] = useState(initial);
   const proposed = proposedTime(w);
   const latest = Math.max(w.start.getTime(), w.end.getTime() - END_MARGIN_MS);
@@ -32,27 +34,27 @@ export default function TimeSheet({ name, window: w, initial, onSave, onClose }:
   const isProposed = toHHMM(at) === toHHMM(proposed);
 
   const chips: { label: string; at: Date }[] = [
-    { label: `Proposée · ${formatTime(proposed)}`, at: proposed },
-    { label: 'Dès l’entrée', at: w.start },
+    { label: t('timeSheet.proposed', { time: formatTime(proposed) }), at: proposed },
+    { label: t('timeSheet.atEntry'), at: w.start },
     ...[30, 60, 90]
-      .map((min) => ({ label: `+${min} min`, at: new Date(w.start.getTime() + min * 60_000) }))
+      .map((min) => ({ label: `+${t('common.minutes', { count: min })}`, at: new Date(w.start.getTime() + min * 60_000) }))
       .filter((c) => c.at.getTime() <= latest),
   ];
 
   return (
     <Sheet
       visible
-      title={`Mon heure pour ${name}`}
-      subtitle={`Plage : ${formatTime(w.start)} – ${formatTime(w.end)}`}
+      title={t('timeSheet.title', { name })}
+      subtitle={t('mark.range', { range: `${formatTime(w.start)} – ${formatTime(w.end)}` })}
       onClose={onClose}>
       <View style={styles.picker}>
-        <Pressable accessibilityLabel="5 minutes plus tôt" onPress={() => move(-STEP_MS)} style={styles.step}>
+        <Pressable accessibilityLabel={t('timeSheet.earlier')} onPress={() => move(-STEP_MS)} style={styles.step}>
           <Ionicons name="remove" size={28} color={colors.greenDark} />
         </Pressable>
         <Text style={styles.time} accessibilityLiveRegion="polite">
           {formatTime(at)}
         </Text>
-        <Pressable accessibilityLabel="5 minutes plus tard" onPress={() => move(STEP_MS)} style={styles.step}>
+        <Pressable accessibilityLabel={t('timeSheet.later')} onPress={() => move(STEP_MS)} style={styles.step}>
           <Ionicons name="add" size={28} color={colors.greenDark} />
         </Pressable>
       </View>
@@ -80,15 +82,13 @@ export default function TimeSheet({ name, window: w, initial, onSave, onClose }:
         })}
       </View>
 
-      <Text style={styles.note}>
-        Tu recevras un rappel à cette heure. Prier n’importe quand dans la plage compte toujours à l’heure.
-      </Text>
+      <Text style={styles.note}>{t('timeSheet.note')}</Text>
 
       <Pressable
         accessibilityRole="button"
         style={styles.save}
         onPress={() => onSave(isProposed ? null : toHHMM(at))}>
-        <Text style={styles.saveText}>Enregistrer</Text>
+        <Text style={styles.saveText}>{t('common.save')}</Text>
       </Pressable>
     </Sheet>
   );

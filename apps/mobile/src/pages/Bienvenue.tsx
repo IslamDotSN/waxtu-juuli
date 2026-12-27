@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
@@ -10,15 +11,16 @@ import { usePrayer } from '@/state/PrayerContext';
 
 import Sexe from './Sexe';
 
-const POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-  { icon: 'time-outline', text: 'Les heures et les plages des 5 prières, là où tu es.' },
-  { icon: 'notifications-outline', text: 'Des rappels avant l’entrée, à ton heure, pendant la plage et avant la fin.' },
-  { icon: 'flame-outline', text: 'Ta série de jours, pour rester régulier.' },
+const POINTS: { icon: keyof typeof Ionicons.glyphMap; key: 'onboarding.pointTimes' | 'onboarding.pointReminders' | 'onboarding.pointStreak' }[] = [
+  { icon: 'time-outline', key: 'onboarding.pointTimes' },
+  { icon: 'notifications-outline', key: 'onboarding.pointReminders' },
+  { icon: 'flame-outline', key: 'onboarding.pointStreak' },
 ];
 
 /** Première ouverture : on explique pourquoi on demande la position et les notifications. */
 export default function Bienvenue() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { refreshLocation, updateSettings, settings } = usePrayer();
   const [refused, setRefused] = useState(false);
   const [awaitingGender, setAwaitingGender] = useState<{ locationShared: boolean; notificationsGranted: boolean } | null>(
@@ -63,31 +65,27 @@ export default function Bienvenue() {
 
   return (
     <View style={[styles.page, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
-      <Text style={styles.hello}>Assalamou aleykoum</Text>
-      <Text style={styles.title}>Bienvenue sur Aflaha</Text>
+      <Text style={styles.hello}>{t('onboarding.hello')}</Text>
+      <Text style={styles.title}>{t('onboarding.title')}</Text>
       <View style={styles.points}>
         {POINTS.map((p) => (
-          <View key={p.text} style={styles.point}>
+          <View key={p.key} style={styles.point}>
             <View style={styles.pointIcon}>
               <Ionicons name={p.icon} size={22} color={colors.greenDark} />
             </View>
-            <Text style={styles.pointText}>{p.text}</Text>
+            <Text style={styles.pointText}>{t(p.key)}</Text>
           </View>
         ))}
       </View>
       <View style={{ flex: 1 }} />
-      {refused ? (
-        <Text style={styles.warn}>
-          Sans ta position, on utilise les heures de Dakar. Tu pourras la mettre à jour dans Réglages.
-        </Text>
-      ) : null}
+      {refused ? <Text style={styles.warn}>{t('onboarding.locationRefused')}</Text> : null}
       <Pressable accessibilityRole="button" onPress={useLocation} style={styles.primary}>
-        <Text style={styles.primaryText}>Utiliser ma position</Text>
+        <Text style={styles.primaryText}>{t('onboarding.useLocation')}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={() => finish(false)} style={styles.secondary}>
-        <Text style={styles.secondaryText}>{refused ? 'Continuer avec Dakar' : 'Plus tard'}</Text>
+        <Text style={styles.secondaryText}>{refused ? t('onboarding.continueDakar') : t('common.later')}</Text>
       </Pressable>
-      <Text style={styles.foot}>Tes séries sont sauvegardées sur ton compte.</Text>
+      <Text style={styles.foot}>{t('onboarding.saved')}</Text>
     </View>
   );
 }

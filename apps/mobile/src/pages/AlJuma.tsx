@@ -1,12 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '../constants/theme';
 
 export default function AlJuma() {
+  const { t } = useTranslation();
   return (
     <View style={styles.page_container}>
-      <Text style={styles.title}>Al Jumu’a</Text>
-      <Text style={styles.soon}>Bientôt disponible</Text>
+      <Text style={styles.title}>{t('hidden.jumua')}</Text>
+      <Text style={styles.soon}>{t('common.soon')}</Text>
     </View>
   );
 }

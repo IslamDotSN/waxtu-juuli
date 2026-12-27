@@ -3,9 +3,11 @@ import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import FastCalendar from '@/components/FastCalendar';
 import { colors, fonts } from '@/constants/theme';
+import { formatDate } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { dayKey } from '@/lib/dates';
 import { FastLog, fastedCount, isRamadanDay, noon, ramadanStatus, ramadanStreak } from '@/lib/fasting';
@@ -18,6 +20,7 @@ const LOG_KEY = 'ramadan-log';
 /** Suivi du Ramadan : jours restants, série, et calendrier. Les jours ne se configurent pas. */
 export default function Ramadan() {
   const flags = useFeatureFlags();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const now = useNow(60_000);
   const today = noon(now);
@@ -58,22 +61,24 @@ export default function Ramadan() {
 
   const remainingLabel =
     status.phase === 'during'
-      ? `Il reste ${status.remaining} ${status.remaining > 1 ? 'jours' : 'jour'}`
+      ? t('ramadan.remaining', { count: status.remaining })
       : status.phase === 'before'
-        ? `Ramadan commence dans ${status.untilStart} ${status.untilStart > 1 ? 'jours' : 'jour'}`
-        : 'Ramadan est terminé';
+        ? t('ramadan.startsIn', { count: status.untilStart })
+        : t('ramadan.ended');
 
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 110 }}>
-        <Text style={styles.h1}>Ramadan</Text>
-        <Text style={styles.lead}>Coche les jours où tu as jeûné. Les jours de Ramadan ne se configurent pas.</Text>
+        <Text style={styles.h1}>{t('ramadan.title')}</Text>
+        <Text style={styles.lead}>{t('ramadan.lead')}</Text>
 
         <View style={styles.banner}>
           <Text style={styles.bannerValue}>{remainingLabel}</Text>
           <Text style={styles.bannerSub}>
-            Du {status.start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} au{' '}
-            {status.end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {t('ramadan.range', {
+              start: formatDate(status.start, { day: 'numeric', month: 'long' }),
+              end: formatDate(status.end, { day: 'numeric', month: 'long', year: 'numeric' }),
+            })}
           </Text>
         </View>
 
@@ -82,15 +87,15 @@ export default function Ramadan() {
             <Ionicons name="flame" size={40} color={colors.gold} />
             <View style={{ flex: 1 }}>
               <Text style={styles.streakValue}>
-                {streak} {streak > 1 ? 'jours' : 'jour'}
+                {t('common.day', { count: streak })}
               </Text>
               <Text style={styles.muted}>
-                {status.phase === 'during' ? 'Jours de Ramadan jeûnés d’affilée' : 'Série du dernier Ramadan'}
+                {status.phase === 'during' ? t('ramadan.duringStreak') : t('ramadan.lastStreak')}
               </Text>
             </View>
             <View style={styles.total}>
               <Text style={styles.totalValue}>{fastedCount(log, status.start, status.end)}</Text>
-              <Text style={styles.muted}>notés</Text>
+              <Text style={styles.muted}>{t('fasting.noted')}</Text>
             </View>
           </View>
         </View>
@@ -102,7 +107,7 @@ export default function Ramadan() {
             onPress={() => toggle(today)}
             style={[styles.today, doneToday && styles.todayOn]}>
             <Text style={[styles.todayText, doneToday && styles.todayTextOn]}>
-              {doneToday ? 'Jeûne noté aujourd’hui' : 'J’ai jeûné aujourd’hui'}
+              {doneToday ? t('fasting.loggedToday') : t('fasting.logToday')}
             </Text>
           </Pressable>
         ) : null}
@@ -112,14 +117,14 @@ export default function Ramadan() {
           todayKey={todayKey}
           log={log}
           planned={isRamadanDay}
-          plannedLabel="Ramadan"
+          plannedLabel={t('ramadan.title')}
           canMark={(date) => dayKey(date) <= todayKey && isRamadanDay(date)}
           onMonth={(offset) => setMonthOffset(monthOffset + offset)}
           onToggle={toggle}
         />
 
         <Text style={styles.note}>
-          Les dates suivent le calendrier Umm al-Qura. Selon l’observation de la lune, le début peut différer d’un jour.
+          {t('ramadan.note')}
         </Text>
       </ScrollView>
     </View>

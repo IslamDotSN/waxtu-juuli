@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Aflaha",
+    "NSLocationWhenInUseUsageDescription": "Aflaha usa tu ubicación para calcular los horarios de oración de tu ciudad."
+  },
+  "android": {
+    "app_name": "Aflaha"
+  }
+}

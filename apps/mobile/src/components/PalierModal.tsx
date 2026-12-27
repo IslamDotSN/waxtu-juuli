@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
@@ -11,6 +12,7 @@ import { useNow } from '@/state/useNow';
 
 /** Écran de fête quand la série 5/5 atteint un nouveau palier. Montré une seule fois par palier. */
 export default function PalierModal() {
+  const { t } = useTranslation();
   const { place, log, settings, updateSettings } = usePrayer();
   const now = useNow(60_000);
   const streak = computeStreaks(log, prayerDay(place, now)).complete;
@@ -42,7 +44,7 @@ export default function PalierModal() {
         onClose={close}
         onShare={() => {
           track('Goal Shared', { goal: reached });
-          Share.share({ message: `${reached} jours de suite avec les 5 prières sur Aflaha.` }).catch(() => undefined);
+          Share.share({ message: t('palier.share', { count: reached }) }).catch(() => undefined);
         }}
       />
     </Modal>
@@ -62,6 +64,7 @@ function Celebration({
   onClose: () => void;
   onShare: () => void;
 }) {
+  const { t } = useTranslation();
   const appear = useMemo(() => new Animated.Value(reduceMotion ? 1 : 0), [reduceMotion]);
   const breath = useMemo(() => new Animated.Value(0), []);
 
@@ -115,23 +118,23 @@ function Celebration({
         </Animated.View>
       </View>
       <Animated.Text style={[styles.big, { opacity: fade(0.2, 0.55), transform: [{ translateY: rise(0.2, 0.55) }] }]}>
-        {reached} jours
+        {t('palier.days', { count: reached })}
       </Animated.Text>
       <Animated.Text style={[styles.title, { opacity: fade(0.35, 0.7), transform: [{ translateY: rise(0.35, 0.7) }] }]}>
-        Palier atteint, macha Allah !
+        {t('palier.title')}
       </Animated.Text>
       <Animated.Text style={[styles.sub, { opacity: fade(0.45, 0.8), transform: [{ translateY: rise(0.45, 0.8) }] }]}>
-        Les 5 prières chaque jour, {reached} jours de suite.
+        {t('palier.sub', { count: reached })}
       </Animated.Text>
       {nextGoal ? (
-        <Animated.Text style={[styles.next, { opacity: fade(0.55, 0.85) }]}>Prochain palier : {nextGoal} jours</Animated.Text>
+        <Animated.Text style={[styles.next, { opacity: fade(0.55, 0.85) }]}>{t('palier.next', { count: nextGoal })}</Animated.Text>
       ) : null}
       <Animated.View style={[styles.actions, { opacity: fade(0.7, 1), transform: [{ translateY: rise(0.7, 1) }] }]}>
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.primary}>
-          <Text style={styles.primaryText}>Continuer</Text>
+          <Text style={styles.primaryText}>{t('common.continue')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onShare} style={styles.secondary}>
-          <Text style={styles.secondaryText}>Partager</Text>
+          <Text style={styles.secondaryText}>{t('common.share')}</Text>
         </Pressable>
       </Animated.View>
     </View>

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 import { track } from '@/lib/analytics';
@@ -14,6 +15,7 @@ function first(value: string | string[] | undefined): string | null {
 /** Retour Google / Facebook : échange le code PKCE contre une session, puis entre dans l'app. */
 export default function AuthCallback() {
   const params = useLocalSearchParams<{ code?: string; error_description?: string }>();
+  const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -26,7 +28,7 @@ export default function AuthCallback() {
       const code = first(params.code);
       if (!supabase) {
         track('Auth Callback Failed', { reason: 'not_configured' });
-        if (active) setError('Connexion non configurée');
+        if (active) setError(t('auth.callbackMissing'));
         return;
       }
       if (description) {
@@ -36,14 +38,14 @@ export default function AuthCallback() {
       }
       if (!code) {
         track('Auth Callback Failed', { reason: 'missing_code' });
-        if (active) setError('Code de connexion manquant');
+        if (active) setError(t('auth.missingCode'));
         return;
       }
       const { error: exchanged } = await supabase.auth.exchangeCodeForSession(code);
       if (!active) return;
       if (exchanged) {
         track('Auth Callback Failed', { reason: 'exchange_failed' });
-        setError('La connexion n’a pas marché. Réessaie.');
+        setError(t('auth.failed'));
         return;
       }
       router.replace('/');
@@ -51,7 +53,7 @@ export default function AuthCallback() {
     return () => {
       active = false;
     };
-  }, [params.code, params.error_description]);
+  }, [params.code, params.error_description, t]);
 
   return (
     <View style={styles.page}>
@@ -59,13 +61,13 @@ export default function AuthCallback() {
         <>
           <Text style={styles.error}>{error}</Text>
           <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.retry}>
-            <Text style={styles.retryText}>Retour</Text>
+            <Text style={styles.retryText}>{t('common.back')}</Text>
           </Pressable>
         </>
       ) : (
         <>
           <ActivityIndicator color={colors.gold} />
-          <Text style={styles.wait}>Connexion…</Text>
+          <Text style={styles.wait}>{t('auth.waiting')}</Text>
         </>
       )}
     </View>

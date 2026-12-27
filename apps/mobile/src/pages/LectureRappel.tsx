@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import ChestProgressCard from '@/components/ChestProgressCard';
 import { colors, fonts } from '@/constants/theme';
@@ -10,7 +11,7 @@ import { api } from '@/lib/api';
 import { dayKey } from '@/lib/dates';
 import { prayerDay } from '@/lib/prayers';
 import { useFeatureFlags } from '@/lib/featureFlags';
-import { CONTENT_LABEL, TreasureChestCard, TreasureCollection, TreasureReading } from '@/lib/treasures';
+import { TreasureChestCard, TreasureCollection, TreasureReading } from '@/lib/treasures';
 import { useTreasureFeature } from '@/lib/useTreasureFeature';
 import { usePrayer } from '@/state/PrayerContext';
 import { useNow } from '@/state/useNow';
@@ -21,6 +22,7 @@ export default function LectureRappel() {
 }
 
 function LectureRappelScreen({ id }: { id: string }) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { place } = usePrayer();
@@ -86,23 +88,23 @@ function LectureRappelScreen({ id }: { id: string }) {
     <View style={styles.page}>
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 24 }}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} style={styles.iconBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.iconBtn}>
             <Ionicons name="chevron-back" size={24} color={colors.greenDark} />
           </Pressable>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {reading.chestTitle}
           </Text>
           <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Favori" onPress={toggleFavorite} style={styles.iconBtn}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('treasures.favorite')} onPress={toggleFavorite} style={styles.iconBtn}>
               <Ionicons name={reading.favorite ? 'bookmark' : 'bookmark-outline'} size={22} color={colors.gold} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Partager" onPress={share} style={styles.iconBtn}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('treasures.share')} onPress={share} style={styles.iconBtn}>
               <Ionicons name="share-outline" size={22} color={colors.greenDark} />
             </Pressable>
           </View>
         </View>
 
-        <Text style={styles.type}>{(CONTENT_LABEL[reading.contentType] ?? 'Rappel').toUpperCase()}</Text>
+        <Text style={styles.type}>{t(`treasures.type.${reading.contentType}`, { defaultValue: t('treasures.type.reminder') }).toUpperCase()}</Text>
         <Text style={styles.h1}>{reading.title}</Text>
         {reading.arabicContent ? <Text style={styles.arabic}>{reading.arabicContent}</Text> : null}
         <Text style={styles.body}>{reading.content}</Text>
@@ -110,7 +112,7 @@ function LectureRappelScreen({ id }: { id: string }) {
           <View style={styles.reflect}>
             <Ionicons name="leaf-outline" size={22} color={colors.greenDark} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.reflectTitle}>À méditer</Text>
+              <Text style={styles.reflectTitle}>{t('treasures.reflect')}</Text>
               <Text style={styles.reflectText}>{reading.translation}</Text>
             </View>
           </View>
@@ -131,7 +133,7 @@ function LectureRappelScreen({ id }: { id: string }) {
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable accessibilityRole="button" disabled={!nextReady} onPress={finish} style={styles.primary}>
-          <Text style={styles.primaryText}>{nextGiftId ? 'Ouvrir le suivant' : 'Terminer la lecture'}</Text>
+          <Text style={styles.primaryText}>{nextGiftId ? t('treasures.openNext') : t('treasures.finish')}</Text>
         </Pressable>
       </View>
     </View>

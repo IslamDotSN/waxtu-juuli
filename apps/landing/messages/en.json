@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "title": "Aflaha, your daily prayer companion",
+    "description": "Keep up your five prayers, build consistency and strengthen your relationship with Allah, one day at a time.",
+    "ogLocale": "en_US"
+  },
+  "header": {
+    "download": "Download",
+    "language": "Language",
+    "skip": "Skip to content"
+  },
+  "hero": {
+    "title": "Grow in your faith, one day at a time.",
+    "description": "Aflaha walks with you on your spiritual journey. Keep up your prayers, build consistency and strengthen your relationship with Allah, every day.",
+    "screenAlt": "Aflaha home screen: the current streak and the day’s five prayers with their times"
+  },
+  "stores": {
+    "appStore": "Download on the App Store",
+    "googlePlay": "Get it on Google Play",
+    "soon": "Coming soon",
+    "also": "Also on {store}",
+    "qr": "Scan to open this page on your phone.",
+    "qrAlt": "QR code to this page"
+  },
+  "features": {
+    "title": "Your spiritual companion, every day.",
+    "prayers": {
+      "title": "Keep up your prayers",
+      "text": "Track your five daily prayers and build consistency little by little.",
+      "alt": "Screen for marking a prayer: on time, late or not prayed"
+    },
+    "progress": {
+      "title": "Progress at your own pace",
+      "text": "From 3 days to a full year, milestones guide you step by step.",
+      "alt": "Consistency screen: the current streak, milestones and the month’s calendar"
+    },
+    "time": {
+      "title": "Choose your time",
+      "text": "Set the moment that suits you for each prayer and get a reminder, even offline.",
+      "alt": "Screen for choosing a prayer time and turning on its reminder"
+    },
+    "khushu": {
+      "title": "Pray with presence",
+      "text": "After praying, take a moment to review your khushu and receive a reminder to nourish the next prayer.",
+      "alt": "Khushu review screen after a prayer"
+    }
+  },
+  "final": {
+    "title": "Every small step counts.",
+    "description": "Begin your spiritual journey with Aflaha today."
+  },
+  "footer": {
+    "nav": "Footer",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "support": "Contact and support",
+    "consent": "Audience measurement"
+  },
+  "consent": {
+    "label": "Audience measurement",
+    "text": "Accept audience measurement? Mixpanel counts visits and clicks, with no name or address.",
+    "accept": "Accept",
+    "refuse": "Decline"
+  }
+}

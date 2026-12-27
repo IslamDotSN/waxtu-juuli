@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@/constants/theme';
 
@@ -13,36 +14,35 @@ type Props = {
 
 /** Carte d'accueil : progression du cycle et accès à la collection. */
 export default function TreasureCard({ validatedDays, cycleDays, unopened, onOpenCollection, onOpenGift }: Props) {
+  const { t } = useTranslation();
   const remaining = Math.max(0, cycleDays - validatedDays);
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" onPress={onOpenCollection}>
-        <Text style={styles.kicker}>Ton prochain trésor</Text>
+        <Text style={styles.kicker}>{t('treasures.next')}</Text>
         <Text style={styles.title}>
-          {remaining === 0 ? 'Un cadeau se prépare' : remaining === 1 ? 'Encore une journée de constance' : `Encore ${remaining} journées de constance`}
+          {remaining === 0 ? t('treasures.preparing') : remaining === 1 ? t('treasures.oneDay') : t('treasures.daysLeft', { count: remaining })}
         </Text>
         <View style={styles.days}>
           {Array.from({ length: cycleDays }, (_, i) => (
             <View key={i} style={[styles.day, i < validatedDays && styles.dayOn]}>
-              <Text style={[styles.dayText, i < validatedDays && styles.dayTextOn]}>Jour {i + 1}</Text>
+              <Text style={[styles.dayText, i < validatedDays && styles.dayTextOn]}>{t('treasures.dayN', { n: i + 1 })}</Text>
             </View>
           ))}
         </View>
-        <Text style={styles.sub}>
-          {validatedDays} jour{validatedDays > 1 ? 's' : ''} sur {cycleDays}
-        </Text>
+        <Text style={styles.sub}>{t('treasures.daysOf', { count: validatedDays, total: cycleDays })}</Text>
       </Pressable>
       {unopened > 0 && onOpenGift ? (
         <Pressable accessibilityRole="button" onPress={onOpenGift} style={styles.gift}>
           <View style={styles.giftIcon}>
             <Ionicons name="gift-outline" size={18} color={colors.greenDark} />
           </View>
-          <Text style={styles.giftText}>{unopened > 1 ? `${unopened} cadeaux à ouvrir` : 'Un cadeau t’attend'}</Text>
+          <Text style={styles.giftText}>{t('treasures.giftsToOpen', { count: unopened })}</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.greenDark} />
         </Pressable>
       ) : (
         <Pressable accessibilityRole="button" onPress={onOpenCollection} style={styles.link}>
-          <Text style={styles.linkText}>Mes trésors</Text>
+          <Text style={styles.linkText}>{t('treasures.collection')}</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.greenDark} />
         </Pressable>
       )}

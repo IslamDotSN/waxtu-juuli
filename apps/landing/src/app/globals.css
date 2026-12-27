@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-forest: #074c36;
+  --color-cream: #fbf6ef;
+  --color-paper: #fffdf9;
+  --color-ink: #4d6358;
+  --color-sage: #e6efe6;
+  --color-sand: #f3e6d4;
+  --color-mist: #dfe9dc;
+  --color-device: #0c1512;
+  --font-sans: var(--font-questrial), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  /* Questrial n'a qu'une graisse : pas de faux gras. */
+  font-synthesis: none;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+/*
+ * Boutons des stores selon l'appareil (`data-os` est posé dans le <head>, avant l'affichage).
+ * Sur téléphone, le store de l'appareil est en avant et l'autre devient un simple lien.
+ */
+[data-also] {
+  display: none;
+}
+html[data-os='ios'] [data-badge='googlePlay'],
+html[data-os='android'] [data-badge='appStore'] {
+  display: none;
+}
+html[data-os='ios'] [data-also='googlePlay'],
+html[data-os='android'] [data-also='appStore'] {
+  display: inline-flex;
+}
+html[data-os='android'] [data-soon='googlePlay'] {
+  order: -1;
+}
+
+/* Bouton de l'en-tête : store de l'appareil sur téléphone, section de téléchargement sinon. */
+[data-header-os='ios'],
+[data-header-os='android'],
+html[data-os='ios'] [data-header-os='desktop'],
+html[data-os='android'] [data-header-os='desktop'] {
+  display: none;
+}
+html[data-os='ios'] [data-header-os='ios'],
+html[data-os='android'] [data-header-os='android'] {
+  display: flex;
+}
+
+html[data-os='ios'] [data-qr],
+html[data-os='android'] [data-qr] {
+  display: none;
+}
+
+/* La seule animation : le téléphone se pose sur la courbe à l'arrivée. */
+@keyframes settle {
+  from {
+    transform: translateY(28px);
+  }
+}
+.settle {
+  animation: settle 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .settle {
+    animation: none;
+  }
+}

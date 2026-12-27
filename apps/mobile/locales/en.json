@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Aflaha",
+    "NSLocationWhenInUseUsageDescription": "Aflaha uses your location to calculate prayer times for your city."
+  },
+  "android": {
+    "app_name": "Aflaha"
+  }
+}

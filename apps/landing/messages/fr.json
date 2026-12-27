@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "title": "Aflaha, votre compagnon de prière au quotidien",
+    "description": "Suivez vos cinq prières, cultivez votre constance et renforcez votre relation avec Allah, un jour à la fois.",
+    "ogLocale": "fr_FR"
+  },
+  "header": {
+    "download": "Télécharger",
+    "language": "Langue",
+    "skip": "Aller au contenu"
+  },
+  "hero": {
+    "title": "Grandir dans sa foi, un jour à la fois.",
+    "description": "Aflaha vous accompagne dans votre cheminement spirituel. Préservez vos prières, cultivez votre constance et renforcez votre relation avec Allah, chaque jour.",
+    "screenAlt": "Écran d’accueil d’Aflaha : la série de jours en cours et les cinq prières du jour avec leurs heures"
+  },
+  "stores": {
+    "appStore": "Télécharger dans l’App Store",
+    "googlePlay": "Disponible sur Google Play",
+    "soon": "Bientôt disponible",
+    "also": "Aussi sur {store}",
+    "qr": "Scannez pour ouvrir cette page sur votre téléphone.",
+    "qrAlt": "QR code vers cette page"
+  },
+  "features": {
+    "title": "Votre compagnon spirituel au quotidien.",
+    "prayers": {
+      "title": "Préservez vos prières",
+      "text": "Suivez vos cinq prières quotidiennes et cultivez progressivement votre régularité.",
+      "alt": "Écran pour indiquer une prière : à l’heure, en retard ou pas priée"
+    },
+    "progress": {
+      "title": "Progressez à votre rythme",
+      "text": "De 3 jours à un an, des paliers vous accompagnent étape par étape.",
+      "alt": "Écran Régularité : la série en cours, les paliers et le calendrier du mois"
+    },
+    "time": {
+      "title": "Choisissez votre heure",
+      "text": "Fixez le moment qui vous convient pour chaque prière et recevez un rappel, même sans internet.",
+      "alt": "Écran pour choisir l’heure d’une prière et activer son rappel"
+    },
+    "khushu": {
+      "title": "Cultivez votre présence",
+      "text": "Après la prière, faites un court bilan de votre khushu et recevez un rappel pour nourrir la suivante.",
+      "alt": "Écran du bilan de khushu après une prière"
+    }
+  },
+  "final": {
+    "title": "Chaque petit pas compte.",
+    "description": "Commencez aujourd’hui votre cheminement spirituel avec Aflaha."
+  },
+  "footer": {
+    "nav": "Pied de page",
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions d’utilisation",
+    "support": "Contact et assistance",
+    "consent": "Mesure d’audience"
+  },
+  "consent": {
+    "label": "Mesure d’audience",
+    "text": "Accepter la mesure d’audience ? Mixpanel compte les visites et les clics, sans nom ni adresse.",
+    "accept": "Accepter",
+    "refuse": "Refuser"
+  }
+}

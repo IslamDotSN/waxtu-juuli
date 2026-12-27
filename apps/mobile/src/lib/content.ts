@@ -2,44 +2,29 @@
  * Rappels et défis montrés après les bilans. Écrits en dur pour l'instant ; un back-office viendra plus tard.
  * Les références sont à faire relire avant la mise en ligne.
  */
+import i18n from '@/i18n';
+
 import type { Gender } from './habits';
 
 export type Reminder = { text: string; source: string };
 
-export const KHUSHU_REMINDERS: Reminder[] = [
-  { text: 'Ont réussi les croyants, ceux qui sont humbles dans leur prière.', source: 'Sourate Al-Mu’minun, versets 1 et 2' },
-  {
-    text: 'Cherchez secours dans l’endurance et la prière : c’est une lourde obligation, sauf pour les humbles.',
-    source: 'Sourate Al-Baqara, verset 45',
-  },
-  {
-    text: 'Adore Allah comme si tu Le voyais ; car si tu ne Le vois pas, Lui te voit.',
-    source: 'Rapporté par Al-Bukhari et Muslim',
-  },
-  { text: 'Quand l’un de vous prie, il est en conversation intime avec son Seigneur.', source: 'Rapporté par Al-Bukhari' },
-];
+const KHUSHU_KEYS = ['khushu1', 'khushu2', 'khushu3', 'khushu4'] as const;
+const MOSQUE_KEYS = ['mosque1', 'mosque2', 'mosque3', 'mosque4'] as const;
+const WOMEN_KEYS = ['women1', 'women2', 'women3'] as const;
 
-export const MOSQUE_REMINDERS: Reminder[] = [
-  { text: 'La prière en groupe dépasse la prière seul de vingt-sept degrés.', source: 'Rapporté par Al-Bukhari et Muslim' },
-  {
-    text: 'Celui qui prie Guéwé en groupe, c’est comme s’il avait prié la moitié de la nuit ; et celui qui prie aussi le Fadjr en groupe, c’est comme s’il avait prié toute la nuit.',
-    source: 'Rapporté par Muslim',
-  },
-  { text: 'Multiplier les pas vers les mosquées efface les péchés et élève les degrés.', source: 'Rapporté par Muslim' },
-  {
-    text: 'Celui qui va à la mosquée le matin ou le soir, Allah lui prépare une demeure au Paradis à chaque aller et retour.',
-    source: 'Rapporté par Al-Bukhari et Muslim',
-  },
-];
+function reminders(keys: readonly string[]): Reminder[] {
+  return keys.map((key) => ({
+    text: i18n.t(`content.${key}.text`),
+    source: i18n.t(`content.${key}.source`),
+  }));
+}
 
-export const WOMEN_REMINDERS: Reminder[] = [
-  { text: 'La prière de la femme dans sa maison est meilleure.', source: 'Rapporté par Abou Dawoud' },
-  { text: 'N’empêchez pas les servantes d’Allah d’aller aux mosquées d’Allah.', source: 'Rapporté par Al-Bukhari et Muslim' },
-  { text: 'La prière en groupe dépasse la prière seul de vingt-sept degrés.', source: 'Rapporté par Al-Bukhari et Muslim' },
-];
+export function khushuReminders(): Reminder[] {
+  return reminders(KHUSHU_KEYS);
+}
 
 export function mosqueReminders(gender: Gender | null): Reminder[] {
-  return gender === 'f' ? WOMEN_REMINDERS : MOSQUE_REMINDERS;
+  return reminders(gender === 'f' ? WOMEN_KEYS : MOSQUE_KEYS);
 }
 
 /** Un rappel différent à chaque fois, mais stable pour une même graine (jour + prière). */
@@ -51,11 +36,16 @@ export function pickReminder(list: Reminder[], seed: string): Reminder {
 
 export type Challenge = { id: string; title: string; detail: string };
 
-export const CHALLENGES: Challenge[] = [
-  { id: 'fatiha', title: 'Comprendre Al-Fatiha', detail: 'Le sens de chaque verset, 5 minutes par jour' },
-  { id: 'phone', title: 'Téléphone en mode avion', detail: 'Dès l’appel, jusqu’après les invocations' },
-  { id: 'early', title: 'Arriver 5 minutes avant', detail: 'Ablutions calmes, sans courir' },
-  { id: 'gaze', title: 'Regarder le lieu de prosternation', detail: 'Le regard posé, du début à la fin' },
-  { id: 'ruku', title: 'Ralentir le ruku’ et le sujud', detail: 'Prendre le temps (tuma’nina) à chaque position' },
-  { id: 'dua', title: 'Rester 2 minutes après', detail: 'Dhikr et invocations avant de se lever' },
-];
+const CHALLENGE_IDS = ['fatiha', 'phone', 'early', 'gaze', 'ruku', 'dua'] as const;
+
+export function challenges(): Challenge[] {
+  return CHALLENGE_IDS.map((id) => ({
+    id,
+    title: i18n.t(`challenges.${id}.title`),
+    detail: i18n.t(`challenges.${id}.detail`),
+  }));
+}
+
+export function challengeById(id: string): Challenge | undefined {
+  return challenges().find((c) => c.id === id);
+}
