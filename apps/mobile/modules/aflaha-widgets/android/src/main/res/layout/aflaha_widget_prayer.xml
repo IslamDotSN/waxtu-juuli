@@ -5,12 +5,13 @@
   android:layout_height="match_parent"
   android:background="@drawable/aflaha_widget_night"
   android:orientation="vertical"
-  android:padding="14dp">
+  android:padding="12dp">
   <TextView
     android:id="@+id/aflaha_label"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:ellipsize="end"
+    android:includeFontPadding="false"
     android:maxLines="1"
     android:text="En cours"
     android:textColor="@color/aflaha_widget_gold"
@@ -19,11 +20,12 @@
   <TextView
     android:id="@+id/aflaha_name"
     android:layout_width="match_parent"
-    android:layout_height="34dp"
+    android:layout_height="28dp"
     android:autoSizeMaxTextSize="26sp"
     android:autoSizeMinTextSize="14sp"
     android:autoSizeTextType="uniform"
     android:gravity="center_vertical"
+    android:includeFontPadding="false"
     android:maxLines="1"
     android:text="Takussan"
     android:textColor="@color/aflaha_widget_white"
@@ -33,6 +35,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:ellipsize="end"
+    android:includeFontPadding="false"
     android:maxLines="1"
     android:text="16:02 – 18:49"
     android:textColor="@color/aflaha_widget_white"
@@ -50,6 +53,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:ellipsize="end"
+      android:includeFontPadding="false"
       android:maxLines="1"
       android:text="Il reste"
       android:textColor="@color/aflaha_widget_night_muted"
@@ -59,6 +63,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:ellipsize="end"
+      android:includeFontPadding="false"
       android:maxLines="1"
       android:textColor="@color/aflaha_widget_white"
       android:textSize="13sp"
@@ -70,8 +75,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:ellipsize="end"
+    android:includeFontPadding="false"
     android:maxLines="1"
     android:text="Ensuite Timis 18:49"
     android:textColor="@color/aflaha_widget_night_muted"
-    android:textSize="13sp" />
+    android:textSize="12sp" />
 </LinearLayout>

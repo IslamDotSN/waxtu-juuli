@@ -73,6 +73,7 @@
                 "supportedFamilies": [
                   "systemSmall",
                   "accessoryRectangular",
+                  "accessoryCircular",
                   "accessoryInline"
                 ],
                 "initialLayout": "./src/widgets/AflahaWidgets.tsx"
@@ -85,7 +86,8 @@
               "ios": {
                 "supportedFamilies": [
                   "systemMedium",
-                  "systemLarge"
+                  "systemLarge",
+                  "accessoryRectangular"
                 ],
                 "initialLayout": "./src/widgets/AflahaWidgets.tsx"
               }

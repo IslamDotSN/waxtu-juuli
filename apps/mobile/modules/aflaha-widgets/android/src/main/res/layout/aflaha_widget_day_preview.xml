@@ -5,7 +5,7 @@
   android:layout_height="match_parent"
   android:background="@drawable/aflaha_widget_page"
   android:orientation="vertical"
-  android:padding="14dp">
+  android:padding="12dp">
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -81,15 +81,6 @@
     android:layout_width="0dp"
     android:layout_height="0dp"
     android:layout_weight="1" />
-  <TextView
-    android:id="@+id/aflaha_day_title"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:ellipsize="end"
-    android:maxLines="1"
-    android:text="Aujourd’hui"
-    android:textColor="@color/aflaha_widget_muted"
-    android:textSize="12sp" />
   <LinearLayout
     android:id="@+id/aflaha_rows"
     android:layout_width="match_parent"
@@ -102,16 +93,17 @@
       android:gravity="center_horizontal"
       android:orientation="vertical"
       android:paddingHorizontal="2dp"
-      android:paddingVertical="7dp">
+      android:paddingVertical="4dp">
       <TextView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
+        android:layout_height="16dp"
         android:maxLines="1"
         android:text="Fadjr"
         android:textColor="@color/aflaha_widget_muted"
-        android:textSize="12sp"
-        android:gravity="center_horizontal" />
+        android:autoSizeMaxTextSize="12sp"
+    android:autoSizeMinTextSize="8sp"
+    android:autoSizeTextType="uniform"
+        android:gravity="center" />
       <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -129,16 +121,17 @@
       android:gravity="center_horizontal"
       android:orientation="vertical"
       android:paddingHorizontal="2dp"
-      android:paddingVertical="7dp">
+      android:paddingVertical="4dp">
       <TextView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
+        android:layout_height="16dp"
         android:maxLines="1"
         android:text="Tisbar"
         android:textColor="@color/aflaha_widget_muted"
-        android:textSize="12sp"
-        android:gravity="center_horizontal" />
+        android:autoSizeMaxTextSize="12sp"
+    android:autoSizeMinTextSize="8sp"
+    android:autoSizeTextType="uniform"
+        android:gravity="center" />
       <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -157,17 +150,18 @@
       android:gravity="center_horizontal"
       android:orientation="vertical"
       android:paddingHorizontal="2dp"
-      android:paddingVertical="7dp">
+      android:paddingVertical="4dp">
       <TextView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
+        android:layout_height="16dp"
         android:maxLines="1"
         android:text="Takussan"
         android:textColor="@color/aflaha_widget_white"
-        android:textSize="12sp"
+        android:autoSizeMaxTextSize="12sp"
+    android:autoSizeMinTextSize="8sp"
+    android:autoSizeTextType="uniform"
         android:textStyle="bold"
-        android:gravity="center_horizontal" />
+        android:gravity="center" />
       <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -186,17 +180,18 @@
       android:gravity="center_horizontal"
       android:orientation="vertical"
       android:paddingHorizontal="2dp"
-      android:paddingVertical="7dp">
+      android:paddingVertical="4dp">
       <TextView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
+        android:layout_height="16dp"
         android:maxLines="1"
         android:text="Timis"
         android:textColor="@color/aflaha_widget_text"
-        android:textSize="12sp"
+        android:autoSizeMaxTextSize="12sp"
+    android:autoSizeMinTextSize="8sp"
+    android:autoSizeTextType="uniform"
         android:textStyle="bold"
-        android:gravity="center_horizontal" />
+        android:gravity="center" />
       <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -215,16 +210,17 @@
       android:gravity="center_horizontal"
       android:orientation="vertical"
       android:paddingHorizontal="2dp"
-      android:paddingVertical="7dp">
+      android:paddingVertical="4dp">
       <TextView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
+        android:layout_height="16dp"
         android:maxLines="1"
         android:text="Guéwé"
         android:textColor="@color/aflaha_widget_text"
-        android:textSize="12sp"
-        android:gravity="center_horizontal" />
+        android:autoSizeMaxTextSize="12sp"
+    android:autoSizeMinTextSize="8sp"
+    android:autoSizeTextType="uniform"
+        android:gravity="center" />
       <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

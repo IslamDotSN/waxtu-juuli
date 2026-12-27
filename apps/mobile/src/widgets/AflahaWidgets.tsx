@@ -5,7 +5,7 @@
  * elle ne peut utiliser que ses paramètres, les composants Expo UI et ce qu'elle déclare elle-même.
  * C'est pour cela que les couleurs sont répétées dans chacune (reprises de `constants/theme.ts`).
  */
-import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { AccessoryWidgetBackground, HStack, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   background,
   containerBackground,
@@ -16,6 +16,7 @@ import {
   minimumScaleFactor,
   monospacedDigit,
   multilineTextAlignment,
+  opacity,
   padding,
   shapes,
   widgetURL,
@@ -41,6 +42,31 @@ function PriereLayout({ prayer }: PrayerProps, env: WidgetEnvironment) {
 
   if (family === 'accessoryInline') {
     return <Text modifiers={[containerBackground('#00000000', 'widget'), home]}>{prayer ? `${prayer.name} · ${prayer.hours}` : 'Ouvre Aflaha'}</Text>;
+  }
+  if (family === 'accessoryCircular') {
+    return (
+      <ZStack modifiers={[containerBackground('#00000000', 'widget'), home]}>
+        <AccessoryWidgetBackground />
+        <VStack spacing={0} modifiers={[padding({ horizontal: 5 })]}>
+          <Text modifiers={[font({ size: 12, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.6)]}>
+            {prayer ? prayer.name.split(' (')[0] : 'Aflaha'}
+          </Text>
+          {prayer ? (
+            <Text
+              timerInterval={{ lower: now, upper: new Date(prayer.until) }}
+              countsDown
+              modifiers={[
+                font({ size: 13 }),
+                monospacedDigit(),
+                lineLimit(1),
+                minimumScaleFactor(0.6),
+                multilineTextAlignment('center'),
+              ]}
+            />
+          ) : null}
+        </VStack>
+      </ZStack>
+    );
   }
   if (family === 'accessoryRectangular') {
     return (
@@ -118,6 +144,51 @@ function JourneeLayout({ prayer, day }: DayProps, env: WidgetEnvironment) {
   const muted = dark ? '#b9d7c6' : '#5f5f5f';
   const accent = dark ? '#f5b54a' : '#027a30';
   const now = env.date ?? new Date();
+
+  // Écran verrouillé : iOS impose sa couleur, seules la graisse et l'opacité distinguent les prières.
+  // Environ 30 points par colonne : trois lettres suffisent, le nom complet est sur la première ligne.
+  if (env.widgetFamily === 'accessoryRectangular') {
+    return (
+      <VStack
+        alignment="leading"
+        spacing={4}
+        modifiers={[
+          frame({ maxWidth: 9999, alignment: 'leading' }),
+          containerBackground('#00000000', 'widget'),
+          widgetURL('aflaha:///'),
+        ]}>
+        <Text modifiers={[font({ size: 14, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.6)]}>
+          {prayer ? `${prayer.name.split(' (')[0]} · ${prayer.hours}` : 'Aflaha'}
+        </Text>
+        {day ? (
+          <HStack spacing={2}>
+            {day.rows.map((row) => (
+              <VStack
+                key={row.id}
+                spacing={1}
+                modifiers={[frame({ maxWidth: 9999 }), opacity(row.state === 'past' ? 0.6 : 1)]}>
+                <Text modifiers={[font({ size: 11, weight: row.state === 'current' ? 'heavy' : 'regular' }), lineLimit(1)]}>
+                  {row.name.slice(0, 3)}
+                </Text>
+                <Text
+                  modifiers={[
+                    font({ size: 10, weight: row.state === 'current' ? 'heavy' : 'regular' }),
+                    monospacedDigit(),
+                    lineLimit(1),
+                    minimumScaleFactor(0.6),
+                  ]}>
+                  {row.time}
+                </Text>
+              </VStack>
+            ))}
+          </HStack>
+        ) : (
+          <Text modifiers={[font({ size: 13 }), lineLimit(1)]}>Ouvre l’app</Text>
+        )}
+      </VStack>
+    );
+  }
+
   const root = [
     frame({ maxWidth: 9999, maxHeight: 9999, alignment: 'topLeading' }),
     containerBackground(page, 'widget'),
@@ -175,7 +246,7 @@ function JourneeLayout({ prayer, day }: DayProps, env: WidgetEnvironment) {
     return (
       <VStack alignment="leading" spacing={4} modifiers={root}>
         {header}
-        <Text modifiers={[font({ size: 13 }), foregroundStyle(muted), padding({ top: 6 })]}>{day.title}</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle(muted), padding({ top: 6 })]}>{day.title ?? 'Aujourd’hui'}</Text>
         {day.rows.map((row) => (
           <HStack key={row.id} spacing={8} modifiers={[padding({ horizontal: 10, vertical: 9 }), ...pill(row)]}>
             <Text modifiers={[font({ size: 17, weight: weight(row) }), foregroundStyle(nameColor(row)), lineLimit(1)]}>
@@ -195,9 +266,7 @@ function JourneeLayout({ prayer, day }: DayProps, env: WidgetEnvironment) {
     <VStack alignment="leading" spacing={0} modifiers={root}>
       {header}
       <Spacer minLength={6} />
-      {day.title === 'Aujourd’hui' ? null : (
-        <Text modifiers={[font({ size: 12 }), foregroundStyle(muted), lineLimit(1)]}>{day.title}</Text>
-      )}
+      {day.title ? <Text modifiers={[font({ size: 12 }), foregroundStyle(muted), lineLimit(1)]}>{day.title}</Text> : null}
       <HStack spacing={2}>
         {day.rows.map((row) => (
           <VStack

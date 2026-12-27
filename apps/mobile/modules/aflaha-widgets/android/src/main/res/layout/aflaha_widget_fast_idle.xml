@@ -5,7 +5,7 @@
   android:layout_height="match_parent"
   android:background="@drawable/aflaha_widget_night"
   android:orientation="vertical"
-  android:padding="14dp">
+  android:padding="12dp">
   <TextView
     android:id="@+id/aflaha_label"
     android:layout_width="match_parent"
@@ -38,5 +38,5 @@
     android:maxLines="1"
     android:text="Vers le 8 février"
     android:textColor="@color/aflaha_widget_night_muted"
-    android:textSize="13sp" />
+    android:textSize="12sp" />
 </LinearLayout>

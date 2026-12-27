@@ -34,7 +34,7 @@ internal object WidgetViews {
       setTextViewText(R.id.aflaha_hours, prayer.getString("hours"))
       setTextViewText(R.id.aflaha_countdown_label, prayer.getString("countdownLabel"))
       setCountdown(prayer.getLong("until"), now)
-      setTextViewText(R.id.aflaha_day_title, day.getString("title"))
+      setOptionalText(R.id.aflaha_day_title, if (day.has("title")) day.getString("title") else null)
       removeAllViews(R.id.aflaha_rows)
       val rows = day.getJSONArray("rows")
       for (i in 0 until rows.length()) {

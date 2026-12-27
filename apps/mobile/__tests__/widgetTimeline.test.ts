@@ -15,7 +15,7 @@ describe('widgets des prières', () => {
   it('montre la prière en cours, sa plage et la suivante', () => {
     const { prayer, day } = first(minutes(takussan.start, 10));
     expect(prayer).toMatchObject({ label: 'En cours', name: 'Takussan', until: takussan.end.getTime(), next: { name: 'Timis' } });
-    expect(day.title).toBe('Aujourd’hui');
+    expect(day.title).toBeUndefined();
     expect(day.rows.map((r) => r.state)).toEqual(['past', 'past', 'current', 'next', 'upcoming']);
     expect(day.rows[2].hours).toMatch(/^\d\d:\d\d – \d\d:\d\d$/);
   });
@@ -44,9 +44,10 @@ describe('widgets des prières', () => {
     for (const m of moments) expect(m.prayer.until).toBeGreaterThan(m.at);
   });
 
-  it('n’utilise pas les noms doubles dans la liste', () => {
+  it('garde les noms doubles pour la prière principale seulement', () => {
     const { moments } = buildWidgetTimeline({ ...base, names: 'les_deux' }, minutes(takussan.start, 1));
     expect(moments[0].prayer.name).toBe('Takussan (Asr)');
+    expect(moments[0].prayer.next?.name).toBe('Timis');
     expect(moments[0].day.rows[2].name).toBe('Takussan');
   });
 

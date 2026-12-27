@@ -38,8 +38,8 @@ export type DayRow = {
 };
 
 export type DayWidget = {
-  /** « Aujourd’hui », ou « Demain » quand la dernière plage est passée avant minuit. */
-  title: string;
+  /** « Demain » quand la dernière plage est passée avant minuit. Absent pour aujourd'hui. */
+  title?: string;
   rows: DayRow[];
 };
 
@@ -166,6 +166,9 @@ function prayerAndDay(
   // Il y a toujours une prière suivante : `around` va jusqu'au lendemain.
   const next = all.find(({ w }) => w.start > now) ?? all[all.length - 1];
 
+  // Peu de place : pas de « Takussan (Asr) » ailleurs que pour le nom principal.
+  const short: NameMode = names === 'les_deux' ? 'wolof' : names;
+
   const prayer: PrayerWidget = current
     ? {
         label: 'En cours',
@@ -173,7 +176,7 @@ function prayerAndDay(
         hours: hours(current.w),
         countdownLabel: 'Il reste',
         until: current.w.end.getTime(),
-        next: { name: prayerName(next.w.id, names), time: formatTime(next.w.start) },
+        next: { name: prayerName(next.w.id, short), time: formatTime(next.w.start) },
       }
     : {
         label: 'Prochaine prière',
@@ -187,12 +190,11 @@ function prayerAndDay(
   const shown = (current ?? next).date;
   const { windows } = around.find(({ date }) => date === shown)!;
   const offset = daysBetween(today, shown);
-  // Cinq noms côte à côte : pas la place pour « Takussan (Asr) ».
-  const short: NameMode = names === 'les_deux' ? 'wolof' : names;
+  const title = offset === 0 ? undefined : offset > 0 ? 'Demain' : 'Hier soir';
   return {
     prayer,
     day: {
-      title: offset === 0 ? 'Aujourd’hui' : offset > 0 ? 'Demain' : 'Hier soir',
+      ...(title ? { title } : {}),
       rows: windows.map((w) => ({
         id: w.id,
         name: prayerName(w.id, short),
