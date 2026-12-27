@@ -58,7 +58,56 @@
       "expo-status-bar",
       "expo-image",
       "expo-apple-authentication",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "app.aflaha.widgets",
+          "groupIdentifier": "group.app.aflaha",
+          "widgets": [
+            {
+              "name": "PriereWidget",
+              "displayName": "Prière en cours",
+              "description": "La prière en cours, le temps qu’il reste et la prochaine prière.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryRectangular",
+                  "accessoryCircular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "./src/widgets/AflahaWidgets.tsx"
+              }
+            },
+            {
+              "name": "JourneeWidget",
+              "displayName": "Les 5 prières",
+              "description": "Les heures du jour, avec la prière en cours et sa plage.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryRectangular"
+                ],
+                "initialLayout": "./src/widgets/AflahaWidgets.tsx"
+              }
+            },
+            {
+              "name": "JeuneWidget",
+              "displayName": "Jeûne et Ramadan",
+              "description": "La fin du suhur, la rupture du jeûne et les jours avant Ramadan.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular"
+                ],
+                "initialLayout": "./src/widgets/AflahaWidgets.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

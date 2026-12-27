@@ -13,9 +13,9 @@ import { FastLog, FastPlan, fastingStreak, fastedCount, isPlanned, noon, planSum
 import { useFeatureFlags } from '@/lib/featureFlags';
 import { loadJSON, saveJSON } from '@/state/storage';
 import { useNow } from '@/state/useNow';
+import { FAST_PLAN_KEY as PLAN_KEY, refreshWidgets } from '@/state/widgets';
 
 const LOG_KEY = 'fasting-log';
-const PLAN_KEY = 'fasting-plan';
 
 /** Jeûne hors Ramadan : calendrier, série, et plan configurable. */
 export default function Jeune() {
@@ -61,13 +61,13 @@ export default function Jeune() {
 
   const savePlan = (next: FastPlan) => {
     setPlan(next);
-    saveJSON(PLAN_KEY, next).catch(() => undefined);
+    saveJSON(PLAN_KEY, next).then(refreshWidgets).catch(() => undefined);
     track('Fast Plan Saved', { kind: next.kind, rhythm: next.kind === 'count' ? next.rhythm : 'weekdays' });
   };
 
   const clearPlan = () => {
     setPlan(null);
-    saveJSON(PLAN_KEY, null).catch(() => undefined);
+    saveJSON(PLAN_KEY, null).then(refreshWidgets).catch(() => undefined);
     track('Fast Plan Cleared');
   };
 

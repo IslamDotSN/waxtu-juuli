@@ -49,6 +49,11 @@ npm run lint        # ESLint
   rattrapée rend la grâce. L'app ne l'annonce que le lendemain, jamais avant. Même règle dans `Streaks.java`.
 - **Résumé du soir** (`/soir`) : la journée, la série et le lendemain. Notification une heure après l'entrée de
   Guéwé, réglable dans Réglages › Rappels.
+- **Widgets** (iOS et Android) :
+  - **Prière en cours** : sa plage, le temps qu'il reste et la prière suivante.
+  - **Les 5 prières** : les heures du jour, avec la prière en cours et sa plage.
+  - **Jeûne et Ramadan** : fin du suhur et rupture les jours de jeûne, prochain jeûne prévu, jours avant Ramadan.
+  - Les trois existent aussi pour l'écran verrouillé : sur iPhone, et sur les Android dont la marque l'a activé.
 - **Paliers** : 3, 5, 7, 15, 30, 45, 90, 180 puis 365 jours (`GOALS` dans `src/lib/streaks.ts`).
 
 Le suivi Mixpanel est optionnel : `EXPO_PUBLIC_MIXPANEL_TOKEN` dans `.env`, projet en région Europe
@@ -89,11 +94,29 @@ src/app/          routes Expo Router (un fichier = un onglet)
 src/pages/        écrans : La Prière, Régularité, Mes trésors, coffret, cadeau, lecture
 src/components/   en-tête, liste des prières, carte de série
 src/lib/          logique pure et testée : dates, plages de prière, séries
+src/widgets/      dessin des widgets iOS
+modules/          module Android des widgets
 src/state/        état de l'app, stockage, notifications, synchronisation avec l'API
 assets/fonts/     Anton, Questrial et les icônes islamiques Fontello
 ```
 
 Les dossiers `ios/` et `android/` ne sont plus versionnés : Expo les génère à partir de `app.json`.
+
+## Widgets
+
+Un widget ne fait pas tourner l'app. `src/lib/widgetTimeline.ts` prépare 7 jours de contenu, un moment par entrée ou
+fin de prière, et `src/components/WidgetBridge.tsx` l'envoie à chaque ouverture de l'app et à chaque changement de
+position, de noms ou de plan de jeûne. Après 7 jours sans ouvrir l'app, le widget demande de l'ouvrir.
+
+- **iOS** : `expo-widgets`, dessin dans `src/widgets/AflahaWidgets.tsx`, réglages dans `app.json`.
+- **Android** : module local `modules/aflaha-widgets` (Kotlin). `expo-widgets` n'y sait pas changer de contenu à une
+  heure prévue, d'où ce module, et il est exclu de la compilation Android dans `package.json`. À partir d'Android 12,
+  le changement peut arriver jusqu'à 10 minutes après l'heure si le téléphone n'autorise pas les alarmes exactes.
+- **Écran verrouillé** : sur iPhone, ce sont les formats `accessory…` d'`app.json` ; iOS impose la couleur. Sur
+  Android, `widgetCategory` contient `keyguard`, mais seuls certains téléphones (Android 16 QPR1 et plus, selon la
+  marque) proposent des widgets à cet endroit.
+
+Les widgets n'existent pas dans Expo Go : il faut un build (`npx eas-cli@latest build --profile development`).
 
 ## Publier
 

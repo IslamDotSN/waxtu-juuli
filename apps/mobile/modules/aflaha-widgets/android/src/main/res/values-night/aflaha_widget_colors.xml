@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="aflaha_widget_page">#0F3D2B</color>
+  <color name="aflaha_widget_text">#FFFFFF</color>
+  <color name="aflaha_widget_muted">#B9D7C6</color>
+  <color name="aflaha_widget_accent">#F5B54A</color>
+</resources>

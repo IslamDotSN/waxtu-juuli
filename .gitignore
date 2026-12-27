@@ -8,4 +8,6 @@ node_modules
 .env*.local
 .expo/
 android/
+# Code des modules natifs écrits à la main (seul le dossier généré est ignoré).
+!apps/mobile/modules/*/android/
 *.tsbuildinfo

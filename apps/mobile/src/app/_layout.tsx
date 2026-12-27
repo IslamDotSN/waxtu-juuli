@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EveningLink from '@/components/EveningLink';
 import PalierModal from '@/components/PalierModal';
+import WidgetBridge from '@/components/WidgetBridge';
 import { colors } from '@/constants/theme';
 import {
   flushAnalytics,
@@ -246,6 +247,7 @@ export default function RootLayout() {
     <AuthProvider>
       <PrayerProvider>
         <AnalyticsBridge />
+        <WidgetBridge />
         <Root />
       </PrayerProvider>
     </AuthProvider>

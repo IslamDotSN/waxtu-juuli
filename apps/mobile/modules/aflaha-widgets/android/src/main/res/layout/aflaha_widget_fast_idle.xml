@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/aflaha_widget_night"
+  android:orientation="vertical"
+  android:padding="12dp">
+  <TextView
+    android:id="@+id/aflaha_label"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="Ramadan"
+    android:textColor="@color/aflaha_widget_gold"
+    android:textSize="12sp"
+    android:textStyle="bold" />
+  <TextView
+    android:id="@+id/aflaha_name"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="3"
+    android:text="Dans 43 jours"
+    android:textColor="@color/aflaha_widget_white"
+    android:textSize="22sp"
+    android:textStyle="bold" />
+  <FrameLayout
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+  <TextView
+    android:id="@+id/aflaha_detail"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="Vers le 8 février"
+    android:textColor="@color/aflaha_widget_night_muted"
+    android:textSize="12sp" />
+</LinearLayout>
