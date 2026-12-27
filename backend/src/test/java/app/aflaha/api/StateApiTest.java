@@ -125,7 +125,7 @@ class StateApiTest extends ApiTest {
         mvc.perform(get("/api/stats").param("today", "2026-12-19").header("Authorization", auth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.streaks.complete").value(3))
-                .andExpect(jsonPath("$.streaks.regular").value(0))
+                .andExpect(jsonPath("$.streaks.regular").value(2))
                 .andExpect(jsonPath("$.best.regular").value(2))
                 .andExpect(jsonPath("$.progress.complete.reached").value(3))
                 .andExpect(jsonPath("$.progress.complete.target").value(5))

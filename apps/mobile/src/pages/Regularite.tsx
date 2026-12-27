@@ -17,6 +17,7 @@ import {
   computeStreaks,
   DayLog,
   GOALS,
+  graceDays,
   LATE_LIMIT_PER_DAY,
   regularDayResult,
 } from '@/lib/streaks';
@@ -24,12 +25,13 @@ import { usePrayer } from '@/state/PrayerContext';
 import { useNow } from '@/state/useNow';
 
 type Mode = 'complete' | 'regular';
-type Cell = 'ok' | 'late' | 'missed' | 'excused' | 'empty' | 'future' | 'today';
+type Cell = 'ok' | 'grace' | 'late' | 'missed' | 'excused' | 'empty' | 'future' | 'today';
 
 /** Couleur d'un jour du calendrier. */
-function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: Mode): Cell {
+function cellFor(day: DayLog | undefined, key: string, todayKey: string, mode: Mode, grace: Set<string>): Cell {
   if (key > todayKey) return 'future';
   if (key === todayKey) return 'today';
+  if (grace.has(key)) return 'grace';
   if (!day || Object.keys(day).length === 0) return 'empty';
   const rule = mode === 'complete' ? completeDayResult : regularDayResult;
   const result = rule(day, true);
@@ -83,6 +85,8 @@ function Series({ header }: { header: ReactNode }) {
   const todayKey = dayKey(today);
   const streak = computeStreaks(log, today)[mode];
   const best = Math.max(computeBestStreaks(log, today)[mode], streak);
+
+  const grace = graceDays(log, today, mode === 'complete' ? completeDayResult : regularDayResult);
 
   const month = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1, 12);
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -170,13 +174,20 @@ function Series({ header }: { header: ReactNode }) {
           {cells.map((d, i) => {
             if (!d) return <View key={`e${i}`} style={styles.cellBox} />;
             const k = dayKey(d);
-            const cell = cellFor(log[k], k, todayKey, mode);
+            const cell = cellFor(log[k], k, todayKey, mode, grace);
             return (
               <View key={k} style={styles.cellBox}>
-                <View style={[styles.cell, CELL_STYLE[cell]]}>
-                  <Text style={[styles.cellText, (cell === 'ok' || cell === 'late') && { color: '#fff' }]}>
-                    {d.getDate()}
-                  </Text>
+                <View
+                  accessible={cell === 'grace'}
+                  accessibilityLabel={cell === 'grace' ? `${d.getDate()}, jour de grâce` : undefined}
+                  style={[styles.cell, CELL_STYLE[cell]]}>
+                  {cell === 'grace' ? (
+                    <Ionicons name="moon" size={16} color={colors.gold} />
+                  ) : (
+                    <Text style={[styles.cellText, (cell === 'ok' || cell === 'late') && { color: '#fff' }]}>
+                      {d.getDate()}
+                    </Text>
+                  )}
                 </View>
               </View>
             );
@@ -209,6 +220,7 @@ function Legend({ style, label }: { style: object; label: string }) {
 const CELL_STYLE: Record<Cell, object> = {
   ok: { backgroundColor: colors.green },
   late: { backgroundColor: colors.orange },
+  grace: { backgroundColor: colors.night },
   excused: { backgroundColor: colors.chip, borderWidth: 1.5, borderColor: colors.muted },
   missed: { borderWidth: 1.5, borderColor: colors.red },
   empty: {},

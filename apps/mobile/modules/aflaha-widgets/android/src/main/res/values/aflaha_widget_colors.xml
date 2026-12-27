@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Mêmes couleurs que src/constants/theme.ts. -->
+  <color name="aflaha_widget_night">#0F3D2B</color>
+  <color name="aflaha_widget_night_muted">#B9D7C6</color>
+  <color name="aflaha_widget_gold">#F5B54A</color>
+  <color name="aflaha_widget_white">#FFFFFF</color>
+  <color name="aflaha_widget_pill">#027A30</color>
+  <!-- Widget des 5 prières : clair le jour, sombre avec le thème sombre. -->
+  <color name="aflaha_widget_page">#FFFFFF</color>
+  <color name="aflaha_widget_text">#1D1D1D</color>
+  <color name="aflaha_widget_muted">#5F5F5F</color>
+  <color name="aflaha_widget_accent">#027A30</color>
+</resources>

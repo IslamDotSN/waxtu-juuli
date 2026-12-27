@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import ChallengeSheet from '@/components/ChallengeSheet';
+import GraceSheet from '@/components/GraceSheet';
 import MarkSheet from '@/components/MarkSheet';
 import ReflectionSheet from '@/components/ReflectionSheet';
 import TreasureCard from '@/components/TreasureCard';
@@ -12,14 +13,16 @@ import { colors, fonts } from '@/constants/theme';
 import { formatDate } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { addDays, dayKey, formatCountdown, formatTime } from '@/lib/dates';
+import { eveningSummary } from '@/lib/evening';
+import { wantsReflection } from '@/lib/habits';
 import { plannedTime } from '@/lib/plannedTimes';
 import { getPrayerWindows, nextPrayer, PrayerId, prayerDay, prayerName, PrayerWindow, windowState } from '@/lib/prayers';
-import { computeStreaks, goalProgress, PrayerStatus } from '@/lib/streaks';
+import { computeStreaks, goalProgress, goalText, graceNotice, PrayerStatus } from '@/lib/streaks';
 import { useFeatureFlags } from '@/lib/featureFlags';
 import { useTreasureFeature } from '@/lib/useTreasureFeature';
 import { usePrayer } from '@/state/PrayerContext';
 import { useNow } from '@/state/useNow';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 
 // On peut revenir jusqu'à une semaine en arrière pour corriger un oubli.
 const MAX_PAST_DAYS = 7;
@@ -35,14 +38,14 @@ const range = (w: PrayerWindow) => `${formatTime(w.start)} – ${formatTime(w.en
 
 export default function LaPriere() {
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
-  const { place, log, settings, setStatus, setDayStatus } = usePrayer();
+  const { place, log, settings, setStatus, setDayStatus, updateSettings } = usePrayer();
   const now = useNow();
   const [offset, setOffset] = useState(0);
   const [marking, setMarking] = useState<PrayerId | null>(null);
   const [reflecting, setReflecting] = useState<{ prayer: PrayerId; afterwards: boolean } | null>(null);
   const [choosingChallenge, setChoosingChallenge] = useState(false);
   const router = useRouter();
+  const focused = useIsFocused();
   const flags = useFeatureFlags();
   const { collection: treasures } = useTreasureFeature();
   const treasuresOn = flags.treasures;
@@ -57,8 +60,15 @@ export default function LaPriere() {
   const names = settings.names;
   const dayExcused = windows.every((w) => dayLog[w.id] === 'excused');
 
-  const streak = computeStreaks(log, today).complete;
+  // Le parcours de l'historique ne change qu'avec le journal ou le jour, pas à chaque seconde.
+  const todayStamp = today.toDateString();
+  const { streak, notice } = useMemo(
+    () => ({ streak: computeStreaks(log, today).complete, notice: graceNotice(log, today) }),
+    [log, todayStamp], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const goal = goalProgress(streak);
+  // Un palier à fêter passe d'abord : iOS n'affiche pas deux fenêtres à la fois.
+  const grace = notice && notice.day !== settings.graceSeen && goal.reached <= settings.celebratedGoal ? notice : null;
 
   const current = offset === 0 ? windows.find((w) => windowState(w, now) === 'open') : undefined;
   const next = nextPrayer(place, now);
@@ -76,9 +86,7 @@ export default function LaPriere() {
     setStatus(key, id, s);
     if (s) track('Prayer Logged', { prayer: id, status: s, source: fromSheet ? 'sheet' : 'quick', past_day: offset < 0 });
     else track('Prayer Cleared', { prayer: id, past_day: offset < 0 });
-    const wantsReflection =
-      settings.mosque.enabled || (settings.khushu.enabled && settings.khushu.prayers.includes(id));
-    if ((s !== 'on_time' && s !== 'late') || !wantsReflection) return;
+    if ((s !== 'on_time' && s !== 'late') || !wantsReflection(settings.khushu, settings.mosque, id)) return;
     // iOS n'ouvre pas une feuille pendant qu'une autre se ferme : on attend la fin de l'animation.
     if (fromSheet) setTimeout(() => setReflecting({ prayer: id, afterwards }), 400);
     else setReflecting({ prayer: id, afterwards });
@@ -144,6 +152,15 @@ export default function LaPriere() {
               <Text style={styles.remaining}>{t('prayer.inCountdown', { time: formatCountdown(next.start.getTime() - now.getTime()) })}</Text>
             </View>
           )
+        ) : null}
+
+        {offset === 0 && now >= windows[4].start ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/soir', params: { day: key } })} style={styles.evening}>
+            <Ionicons name="moon" size={20} color={colors.gold} />
+            <Text style={styles.eveningText}>Ta journée : {eveningSummary(dayLog).done} sur 5</Text>
+            <Text style={styles.eveningLink}>Voir le résumé</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.nightMuted} />
+          </Pressable>
         ) : null}
 
         <View style={styles.dayNav}>
@@ -251,6 +268,22 @@ export default function LaPriere() {
           }}
         />
       ) : null}
+      {grace && focused && !markingWindow && !reflecting && !choosingChallenge ? (
+        <GraceSheet
+          notice={grace}
+          today={today}
+          onClose={() => updateSettings({ graceSeen: grace.day })}
+          onCaughtUp={(id) => {
+            setStatus(grace.day, id, 'late');
+            track('Grace Prayer Caught Up', { prayer: id });
+            updateSettings({ graceSeen: grace.day });
+          }}
+          onComplete={() => {
+            updateSettings({ graceSeen: grace.day });
+            setOffset(-1);
+          }}
+        />
+      ) : null}
       {choosingChallenge ? <ChallengeSheet today={today} onClose={() => setChoosingChallenge(false)} /> : null}
     </View>
   );
@@ -340,6 +373,19 @@ const styles = StyleSheet.create({
   prayText: { fontFamily: fonts.body, fontSize: 18, color: '#fff' },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
   doneText: { fontFamily: fonts.body, fontSize: 17 },
+  evening: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 52,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: colors.night,
+  },
+  eveningText: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: '#fff' },
+  eveningLink: { fontFamily: fonts.body, fontSize: 15, color: colors.nightMuted },
   dayNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 8, marginTop: 16 },
   navBtn: { padding: 10 },
   dayTitle: { fontFamily: fonts.title, fontSize: 18, color: colors.text, textTransform: 'capitalize' },

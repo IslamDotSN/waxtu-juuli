@@ -98,40 +98,45 @@ public final class Streaks {
         return past ? DayResult.BROKEN : DayResult.PENDING;
     }
 
-    /**
-     * Série en cours, en jours consécutifs jusqu'à aujourd'hui. Aujourd'hui compte s'il est validé,
-     * ne casse rien s'il est en cours, et remet à zéro s'il est raté. On ne remonte pas avant le premier jour connu.
-     */
-    public static int current(NavigableMap<LocalDate, Map<Prayer, PrayerStatus>> log, LocalDate today, Rule rule) {
-        DayResult todayResult = rule.apply(log.get(today), false);
-        if (todayResult == DayResult.BROKEN) return 0;
-        int streak = todayResult == DayResult.OK ? 1 : 0;
-        if (log.isEmpty()) return streak;
-        LocalDate first = log.firstKey();
-        for (LocalDate cursor = today.minusDays(1); !cursor.isBefore(first); cursor = cursor.minusDays(1)) {
-            DayResult result = rule.apply(log.get(cursor), true);
-            if (result == DayResult.EXCUSED) continue;
-            if (result != DayResult.OK) break;
-            streak++;
-        }
-        return streak;
-    }
+    private record Walk(int current, int best) {}
 
-    /** Plus longue série jamais atteinte, jusqu'à aujourd'hui inclus. */
-    public static int best(NavigableMap<LocalDate, Map<Prayer, PrayerStatus>> log, LocalDate today, Rule rule) {
-        if (log.isEmpty()) return 0;
+    /**
+     * Parcourt l'historique du premier jour connu jusqu'à aujourd'hui. Aujourd'hui compte s'il est validé
+     * et ne casse rien s'il est en cours.
+     *
+     * <p>Jour de grâce : le premier jour raté de chaque semaine (du lundi au dimanche) met la série en pause
+     * au lieu de la casser. Il ne compte pas dans la série. Une série encore vide n'utilise pas la grâce.
+     */
+    private static Walk walk(NavigableMap<LocalDate, Map<Prayer, PrayerStatus>> log, LocalDate today, Rule rule) {
+        if (log.isEmpty()) return new Walk(0, 0);
         int best = 0;
         int run = 0;
+        LocalDate graceWeek = null;
         for (LocalDate cursor = log.firstKey(); !cursor.isAfter(today); cursor = cursor.plusDays(1)) {
             DayResult r = rule.apply(log.get(cursor), !cursor.equals(today));
             if (r == DayResult.OK) {
                 run++;
                 best = Math.max(best, run);
             } else if (r == DayResult.BROKEN) {
-                run = 0;
+                LocalDate week = weekStart(cursor);
+                if (run > 0 && !week.equals(graceWeek)) {
+                    graceWeek = week;
+                } else {
+                    run = 0;
+                }
             }
         }
-        return best;
+        return new Walk(run, best);
+    }
+
+    /** Série en cours, en jours, jusqu'à aujourd'hui. */
+    public static int current(NavigableMap<LocalDate, Map<Prayer, PrayerStatus>> log, LocalDate today, Rule rule) {
+        return walk(log, today, rule).current();
+    }
+
+    /** Plus longue série jamais atteinte, jusqu'à aujourd'hui inclus. */
+    public static int best(NavigableMap<LocalDate, Map<Prayer, PrayerStatus>> log, LocalDate today, Rule rule) {
+        return walk(log, today, rule).best();
     }
 
     public static GoalProgress progress(int streak) {

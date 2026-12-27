@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="aflaha_widget_prayer_name">Prière en cours</string>
+  <string name="aflaha_widget_prayer_description">La prière en cours, le temps qu’il reste et la prochaine prière.</string>
+  <string name="aflaha_widget_day_name">Les 5 prières</string>
+  <string name="aflaha_widget_day_description">Les heures du jour, avec la prière en cours et sa plage.</string>
+  <string name="aflaha_widget_fast_name">Jeûne et Ramadan</string>
+  <string name="aflaha_widget_fast_description">La fin du suhur, la rupture du jeûne et les jours avant Ramadan.</string>
+  <string name="aflaha_widget_next">Ensuite %1$s %2$s</string>
+  <string name="aflaha_widget_in">Dans</string>
+  <string name="aflaha_widget_title">Aflaha</string>
+  <string name="aflaha_widget_open">Ouvre l’app pour mettre à jour tes heures de prière.</string>
+</resources>

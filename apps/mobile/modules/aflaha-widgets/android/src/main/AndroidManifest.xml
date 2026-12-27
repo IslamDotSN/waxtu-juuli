@@ -1,0 +1,46 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver
+      android:name="app.aflaha.widgets.PrayerWidgetProvider"
+      android:exported="true"
+      android:label="@string/aflaha_widget_prayer_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/aflaha_widget_prayer" />
+    </receiver>
+    <receiver
+      android:name="app.aflaha.widgets.DayWidgetProvider"
+      android:exported="true"
+      android:label="@string/aflaha_widget_day_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/aflaha_widget_day" />
+    </receiver>
+    <receiver
+      android:name="app.aflaha.widgets.FastWidgetProvider"
+      android:exported="true"
+      android:label="@string/aflaha_widget_fast_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/aflaha_widget_fast" />
+    </receiver>
+    <!-- Réveil à chaque entrée ou fin de prière, et quand l'heure du téléphone change. -->
+    <receiver
+      android:name="app.aflaha.widgets.WidgetClockReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

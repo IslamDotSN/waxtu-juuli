@@ -54,6 +54,11 @@ export const DEFAULT_MOSQUE: MosqueSettings = {
   alertPrayers: ['fadjr', 'guewe'],
 };
 
+/** Faut-il proposer un bilan après cette prière ? */
+export function wantsReflection(khushu: KhushuSettings, mosque: MosqueSettings, prayer: PrayerId): boolean {
+  return mosque.enabled || (khushu.enabled && khushu.prayers.includes(prayer));
+}
+
 /** Paliers de l'objectif hebdomadaire, en prières par semaine. 35 = toutes. */
 export const MOSQUE_GOALS = [3, 5, 7, 10, 15, 20, 35];
 
