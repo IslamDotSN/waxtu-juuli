@@ -10,4 +10,5 @@ node_modules
 android/
 # Code des modules natifs écrits à la main (seul le dossier généré est ignoré).
 !apps/mobile/modules/*/android/
+!apps/mobile/experimental/*/modules/*/android/
 *.tsbuildinfo

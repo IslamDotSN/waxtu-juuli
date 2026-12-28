@@ -25,6 +25,11 @@ npm run typecheck   # vérification TypeScript
 npm run lint        # ESLint
 ```
 
+## Mode Rendez-vous (expérimental)
+
+Absent de l'app publiée. Il n'entre que dans un build fait avec `PRAYER_FOCUS=1`.
+Voir [docs/prayer-focus](../../docs/prayer-focus/README.md).
+
 ## Ce que fait l'app
 
 - **Heures et plages** calculées sur le téléphone à partir de la position (méthode Ligue islamique mondiale, Asr malékite).

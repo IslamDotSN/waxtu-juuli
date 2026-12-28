@@ -1,0 +1,56 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- Savoir quelle appli choisie est ouverte pendant une session, et afficher un écran par-dessus. -->
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+  <!-- Seulement les applis proposées (même liste que ChoosableApps.kt). Aflaha ne voit pas les autres. -->
+  <queries>
+    <package android:name="com.whatsapp" />
+    <package android:name="com.whatsapp.w4b" />
+    <package android:name="com.zhiliaoapp.musically" />
+    <package android:name="com.ss.android.ugc.trill" />
+    <package android:name="com.instagram.android" />
+    <package android:name="com.facebook.katana" />
+    <package android:name="com.facebook.lite" />
+    <package android:name="com.facebook.orca" />
+    <package android:name="com.linkedin.android" />
+    <package android:name="com.google.android.youtube" />
+    <package android:name="com.snapchat.android" />
+    <package android:name="com.twitter.android" />
+    <package android:name="com.instagram.barcelona" />
+    <package android:name="org.telegram.messenger" />
+    <package android:name="com.netflix.mediaclient" />
+  </queries>
+
+  <application>
+    <service
+      android:name="app.aflaha.focus.FocusService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="User-enabled prayer focus sessions. Around each prayer time the user picked, checks whether one of the apps the user chose is open and shows a reminder screen over it, until the user marks the prayer as done, pauses, or the time limit is reached. Must keep working while Aflaha is closed." />
+    </service>
+    <activity
+      android:name="app.aflaha.focus.RestrictionActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:launchMode="singleInstance"
+      android:taskAffinity="app.aflaha.focus"
+      android:theme="@android:style/Theme.Material.NoActionBar" />
+    <!-- Reprendre après un redémarrage, une mise à jour ou un changement d'heure. -->
+    <receiver
+      android:name="app.aflaha.focus.FocusStartReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

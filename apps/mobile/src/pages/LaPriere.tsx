@@ -10,6 +10,7 @@ import MarkSheet from '@/components/MarkSheet';
 import ReflectionSheet from '@/components/ReflectionSheet';
 import TreasureCard from '@/components/TreasureCard';
 import { colors, fonts } from '@/constants/theme';
+import { FocusHomeCard } from '@/focus/entry';
 import { formatDate } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { addDays, dayKey, formatCountdown, formatTime } from '@/lib/dates';
@@ -154,6 +155,8 @@ export default function LaPriere() {
             </View>
           )
         ) : null}
+
+        {offset === 0 ? <FocusHomeCard /> : null}
 
         {offset === 0 && now >= windows[4].start ? (
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/soir', params: { day: key } })} style={styles.evening}>

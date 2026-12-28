@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import MosqueSheet from '@/components/MosqueSheet';
 import TimeSheet from '@/components/TimeSheet';
 import { colors, fonts } from '@/constants/theme';
+import { FocusSettingsRow } from '@/focus/entry';
 import i18n, { APP_LANGUAGES, AppLanguage, detectDeviceLanguage, LANGUAGE_FLAGS } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { formatTime } from '@/lib/dates';
@@ -181,6 +182,7 @@ export default function Reglages() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
+          <FocusSettingsRow />
         </Section>
 
         <Section title={t('settings.iAm')}>

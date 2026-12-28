@@ -13,6 +13,7 @@ import EveningLink from '@/components/EveningLink';
 import PalierModal from '@/components/PalierModal';
 import WidgetBridge from '@/components/WidgetBridge';
 import { colors } from '@/constants/theme';
+import { FocusProvider } from '@/focus/entry';
 import '@/i18n';
 import LanguageBridge from '@/i18n/LanguageBridge';
 import {
@@ -91,6 +92,7 @@ function AppTabs() {
         <Tabs.Screen name="les-chartes" options={{ href: null }} />
         <Tabs.Screen name="al-juma" options={{ href: null }} />
         <Tabs.Screen name="conferences" options={{ href: null }} />
+        <Tabs.Screen name="rendez-vous" options={{ href: null }} />
         <Tabs.Screen name="soir" options={{ href: null, tabBarStyle: { display: 'none' } }} />
         <Tabs.Screen name="tresors" options={{ href: null }} />
         <Tabs.Screen name="coffret/[id]" options={{ href: null, tabBarStyle: { display: 'none' } }} />
@@ -120,7 +122,7 @@ function AnalyticsBridge() {
           ? 'bienvenue'
           : pathname === '/regularite'
             ? 'regularite'
-            : pathname === '/reglages'
+            : pathname === '/reglages' || pathname === '/rendez-vous'
               ? 'reglages'
               : pathname === '/jeune'
                 ? 'jeune'
@@ -253,7 +255,9 @@ export default function RootLayout() {
         <LanguageBridge />
         <AnalyticsBridge />
         <WidgetBridge />
-        <Root />
+        <FocusProvider>
+          <Root />
+        </FocusProvider>
       </PrayerProvider>
     </AuthProvider>
   );
