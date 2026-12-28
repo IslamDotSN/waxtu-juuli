@@ -1,3 +1,5 @@
+const path = require('path');
+
 const { getDefaultConfig } = require('expo/metro-config');
 
 const MIXPANEL_EU = 'https://api-eu.mixpanel.com';
@@ -50,5 +52,16 @@ config.server.enhanceMiddleware = (middleware, server) => {
     return inner(req, res, next);
   };
 };
+
+// Mode Rendez-vous : ses écrans n'entrent dans l'app que pour la variante expérimentale.
+if (process.env.PRAYER_FOCUS === '1') {
+  const standard = path.join(__dirname, 'src/focus/entry.tsx');
+  const experimental = path.join(__dirname, 'src/focus/entry.experimental.tsx');
+  const resolve = config.resolver.resolveRequest;
+  config.resolver.resolveRequest = (context, name, platform) => {
+    const found = (resolve ?? context.resolveRequest)(context, name, platform);
+    return found.type === 'sourceFile' && found.filePath === standard ? { ...found, filePath: experimental } : found;
+  };
+}
 
 module.exports = config;

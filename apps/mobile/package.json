@@ -49,13 +49,16 @@
     "tz-lookup": "^6.1.25"
   },
   "devDependencies": {
+    "@bacons/apple-targets": "5.0.0",
     "@types/react": "~19.3.0",
+    "@types/react-test-renderer": "^19.3.1",
     "@types/tz-lookup": "^6.1.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "^58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.17",
     "patch-package": "^8.0.1",
+    "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
   "expo": {
@@ -63,6 +66,11 @@
       "android": {
         "exclude": [
           "expo-widgets"
+        ]
+      },
+      "ios": {
+        "exclude": [
+          "@bacons/apple-targets"
         ]
       }
     }

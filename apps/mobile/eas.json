@@ -12,6 +12,11 @@
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
+    "prayer-focus": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "PRAYER_FOCUS": "1" }
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production"
