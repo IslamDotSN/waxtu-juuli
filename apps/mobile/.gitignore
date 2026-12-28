@@ -47,3 +47,7 @@ example
 
 # Modules natifs : sorties de compilation
 /modules/*/android/build/
+/experimental/*/modules/*/android/build/
+
+# Copié dans chaque extension iPhone à la génération du projet
+/experimental/prayer-focus/targets/*/FocusShared.swift
