@@ -9,6 +9,7 @@ import { AccessoryWidgetBackground, HStack, Spacer, Text, VStack, ZStack } from 
 import {
   background,
   containerBackground,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
@@ -16,7 +17,6 @@ import {
   minimumScaleFactor,
   monospacedDigit,
   multilineTextAlignment,
-  opacity,
   padding,
   shapes,
   widgetURL,
@@ -48,7 +48,7 @@ function PriereLayout({ prayer }: PrayerProps, env: WidgetEnvironment) {
       <ZStack modifiers={[containerBackground('#00000000', 'widget'), home]}>
         <AccessoryWidgetBackground />
         <VStack spacing={0} modifiers={[padding({ horizontal: 5 })]}>
-          <Text modifiers={[font({ size: 12, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.6)]}>
+          <Text modifiers={[font({ size: 12, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.8)]}>
             {prayer ? prayer.name.split(' (')[0] : 'Aflaha'}
           </Text>
           {prayer ? (
@@ -59,7 +59,7 @@ function PriereLayout({ prayer }: PrayerProps, env: WidgetEnvironment) {
                 font({ size: 13 }),
                 monospacedDigit(),
                 lineLimit(1),
-                minimumScaleFactor(0.6),
+                minimumScaleFactor(0.8),
                 multilineTextAlignment('center'),
               ]}
             />
@@ -145,47 +145,62 @@ function JourneeLayout({ prayer, day }: DayProps, env: WidgetEnvironment) {
   const accent = dark ? '#f5b54a' : '#027a30';
   const now = env.date ?? new Date();
 
-  // Écran verrouillé : iOS impose sa couleur, seules la graisse et l'opacité distinguent les prières.
-  // Environ 30 points par colonne : trois lettres suffisent, le nom complet est sur la première ligne.
+  // Écran verrouillé : iOS impose sa couleur et assombrit l'écran au repos. Les heures restent donc grandes,
+  // sans réduction automatique ni transparence ; la prière en cours (ou la prochaine) est en gras.
   if (env.widgetFamily === 'accessoryRectangular') {
+    const frameRect = [
+      frame({ maxWidth: 9999, alignment: 'leading' }),
+      containerBackground('#00000000', 'widget'),
+      widgetURL('aflaha:///'),
+    ];
+    if (!prayer || !day) {
+      return (
+        <VStack alignment="leading" spacing={1} modifiers={frameRect}>
+          <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1)]}>Aflaha</Text>
+          <Text modifiers={[font({ size: 14 }), lineLimit(1)]}>Ouvre l’app</Text>
+        </VStack>
+      );
+    }
+    const running = day.rows.some((row) => row.state === 'current');
+    const cells = day.rows.map((row) => ({
+      label: row.name.slice(0, 3),
+      time: row.time,
+      bold: row.state === (running ? 'current' : 'next'),
+    }));
+    // Sixième case : la fin de la prière en cours.
+    if (running) cells.push({ label: 'Fin', time: prayer.hours.split(' – ')[1], bold: true });
     return (
-      <VStack
-        alignment="leading"
-        spacing={4}
-        modifiers={[
-          frame({ maxWidth: 9999, alignment: 'leading' }),
-          containerBackground('#00000000', 'widget'),
-          widgetURL('aflaha:///'),
-        ]}>
-        <Text modifiers={[font({ size: 14, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.6)]}>
-          {prayer ? `${prayer.name.split(' (')[0]} · ${prayer.hours}` : 'Aflaha'}
-        </Text>
-        {day ? (
-          <HStack spacing={2}>
-            {day.rows.map((row) => (
-              <VStack
-                key={row.id}
-                spacing={1}
-                modifiers={[frame({ maxWidth: 9999 }), opacity(row.state === 'past' ? 0.6 : 1)]}>
-                <Text modifiers={[font({ size: 11, weight: row.state === 'current' ? 'heavy' : 'regular' }), lineLimit(1)]}>
-                  {row.name.slice(0, 3)}
+      <HStack alignment="top" spacing={4} modifiers={frameRect}>
+        {[cells.slice(0, 3), cells.slice(3)].map((column) => (
+          <VStack
+            key={column[0].label}
+            alignment="leading"
+            spacing={1}
+            modifiers={[frame({ maxWidth: 9999, alignment: 'leading' })]}>
+            {column.map((cell) => (
+              <HStack key={cell.label} spacing={3}>
+                <Text
+                  modifiers={[
+                    font({ size: 14, weight: cell.bold ? 'heavy' : 'medium' }),
+                    lineLimit(1),
+                    frame({ width: 28, alignment: 'leading' }),
+                  ]}>
+                  {cell.label}
                 </Text>
                 <Text
                   modifiers={[
-                    font({ size: 10, weight: row.state === 'current' ? 'heavy' : 'regular' }),
+                    font({ size: 14, weight: cell.bold ? 'heavy' : 'medium' }),
                     monospacedDigit(),
                     lineLimit(1),
-                    minimumScaleFactor(0.6),
+                    fixedSize(),
                   ]}>
-                  {row.time}
+                  {cell.time}
                 </Text>
-              </VStack>
+              </HStack>
             ))}
-          </HStack>
-        ) : (
-          <Text modifiers={[font({ size: 13 }), lineLimit(1)]}>Ouvre l’app</Text>
-        )}
-      </VStack>
+          </VStack>
+        ))}
+      </HStack>
     );
   }
 
